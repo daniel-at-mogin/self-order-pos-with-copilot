@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 1 — Auth, roles, and shell
-- **Current task:** Supabase Auth login/logout/reset — EXEC-010 (`2a8c1bf`), corrected by EXEC-011 (login rate-limit non-disclosure; commit pending approval)
+- **Current task:** Staff profile and roles ADMIN/STAFF — EXEC-012 (implemented and verified; commit pending user approval)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T11:25:13.278+07:00 (EXEC-011)
-- **Next action:** With approval, commit the EXEC-011 fix, push `phase-1-auth`, then plan the Phase 1 "Staff profile and roles ADMIN/STAFF" task.
+- **Last updated:** 2026-12-22T11:34:12.366+07:00 (EXEC-012)
+- **Next action:** Review and approve the EXEC-012 commit; then, with approval, plan "Server-side authorization and RLS baseline".
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -19,7 +19,7 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 | Phase | Scope | Status | Completed at (Asia/Jakarta) | Notes / blocker |
 |---|---|---|---|---|
 | 0 | Foundation | IN PROGRESS | — | All listed Phase 0 tasks verified (Supabase clients item verified by EXEC-010); the planning item is still `[~]`, so the phase stays open pending user confirmation. |
-| 1 | Auth, roles, and shell | IN PROGRESS | — | Auth login/logout/reset implemented and verified (EXEC-010); roles, RLS, layouts, and Admin seeding remain. |
+| 1 | Auth, roles, and shell | IN PROGRESS | — | Auth login/logout/reset (EXEC-010/011) and staff profiles with ADMIN/STAFF roles (EXEC-012) implemented and verified; RLS baseline, layouts, and Admin seeding remain. |
 | 2 | Restaurant settings, tables, sessions | NOT STARTED | — | — |
 | 3 | Catalog and customer flow | NOT STARTED | — | — |
 | 4 | Voucher and order creation | NOT STARTED | — | — |
@@ -47,7 +47,7 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 ### Phase 1 — Auth, roles, and shell
 
 - [x] Supabase Auth login/logout/reset. — EXEC-010; verified 2026-12-22T11:21:32.074+07:00. Scope: `src/app/(auth)/`, `src/app/auth/callback/`, `src/app/account/`, `src/lib/auth/`, `src/proxy.ts`, `src/components/ui/{input,label}.tsx`, `supabase/config.jsonc`, auth tests, `LOCAL_DEVELOPMENT.md`. Commit `2a8c1bf`. Reopened by EXEC-011 (login showed a separate rate-limit message); fixed and re-verified 2026-12-22T11:25:07.742+07:00.
-- [ ] Staff profile and roles ADMIN/STAFF.
+- [x] Staff profile and roles ADMIN/STAFF. — EXEC-012; verified 2026-12-22T11:33:37.349+07:00. Scope: `supabase/migrations/20261222042957_staff_profiles.sql`, `supabase/tests/staff_profiles.test.sql`, `src/lib/supabase/database.types.ts`, typed `src/lib/supabase/{server,browser}.ts`, `src/lib/auth/profile.ts`, `src/components/auth/access-denied.tsx`, `src/app/account/page.tsx`, `src/tests/staff-profile.test.ts`, `LOCAL_DEVELOPMENT.md`. `GET /api/v1/staff/profile` deferred (approved) to the Staff layout/profile page task.
 - [ ] Server-side authorization and RLS baseline.
 - [ ] Admin/Staff layouts and navigation.
 - [ ] Seed first Admin securely.
@@ -373,7 +373,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **End:** 2026-12-22T11:25:13.278+07:00
 - **Phase / task:** Phase 1 — Auth, roles, and shell / Supabase Auth login/logout/reset (correction)
 - **Objective:** EXEC-010 returned a separate login message for Supabase 429 responses, contrary to the approved plan ("any login failure shows the same message: Email atau password salah"). Return the generic message for every sign-in failure; keep the rate-limit reason in a server-side log event only.
-- **Status:** COMPLETED (fix verified; commit awaiting user approval)
+- **Status:** COMPLETED (fix verified; committed as `a5b4211`)
 - **Initial Git branch / commit:** `phase-1-auth` / `ec75ba1` (local, not pushed)
 - **Changed files:** `src/app/(auth)/actions.ts`, `src/tests/auth-actions.test.ts`, `docs/03-implementation/PROGRESS.md`
 - **Change:** `login` now returns `"Email atau password salah."` for every Supabase sign-in error, including HTTP 429. It logs `auth_login_rate_limited` for 429 and `auth_login_failed` otherwise, with no email or password. The test "reports rate limiting separately" was replaced by one that asserts the generic message and the server-side-only event for 429. Input-format validation errors (empty or malformed fields) are unchanged; they disclose nothing about accounts. The reset-password rate-limit message (`updatePassword`) is outside this correction and unchanged. No database, config, or API contract changes.
@@ -392,8 +392,62 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 
 - **Evidence:** Logs in the agent session folder `files/exec011/`, outside the repository.
 - **Result:** Login now matches the approved non-disclosure rule. The Phase 1 auth checklist item is complete again.
-- **Blockers / risks:** None. Commit pending user approval. `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` stay uncommitted; other files show line-ending-only differences (no content change).
-- **Next action:** With approval, commit the fix; then push `phase-1-auth` and plan "Staff profile and roles ADMIN/STAFF".
+- **Blockers / risks:** None. With user approval, committed locally as `a5b4211 fix: use generic login error for rate-limited attempts` (not pushed); this hash note is the only uncommitted tracker change. `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` stay uncommitted; other files show line-ending-only differences (no content change).
+- **Next action:** With approval, push `phase-1-auth` and plan "Staff profile and roles ADMIN/STAFF".
+
+### EXEC-012 — Staff profile and roles ADMIN/STAFF
+
+- **Start:** 2026-12-22T11:27:45.487+07:00
+- **End:** 2026-12-22T11:34:12.366+07:00
+- **Phase / task:** Phase 1 — Auth, roles, and shell / Staff profile and roles ADMIN/STAFF
+- **Objective:** Pre-implementation review and plan for the `staff_profiles` data model, the `ADMIN`/`STAFF` role type, and active-profile enforcement on protected pages. Implementation only after approval.
+- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Plan approval:** 2026-12-22T11:29:14.425+07:00. The user approved the plan with two choices: a signed-in user with a missing or inactive profile sees an "Akses ditolak" page with a Logout button, and `GET /api/v1/staff/profile` is deferred to the Staff layout / profile page task.
+- **Initial Git branch / commit:** `phase-1-auth` / `a5b4211` (local, not pushed)
+- **Initial worktree:** `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` modified by the user (preserve, do not commit); `docs/03-implementation/PROGRESS.md` holds the uncommitted EXEC-011 hash note; ~20 other files differ only in line endings.
+- **Relevant checklist:** Phase 1 item "Staff profile and roles ADMIN/STAFF".
+- **Changed files:**
+  - New: `supabase/migrations/20261222042957_staff_profiles.sql`. Adds the `staff_role` enum (`ADMIN`, `STAFF`) and `public.staff_profiles`:
+    - `auth_user_id` is unique, with `on delete restrict` to `auth.users`.
+    - `name` must be trimmed and non-empty; `email` must be lowercase, trimmed, and unique.
+    - `is_active` defaults to true; `updated_at` is maintained by a trigger.
+    - RLS is enabled. `anon` has no access; `authenticated` has SELECT on its own row only, and no write grants.
+  - New: `supabase/tests/staff_profiles.test.sql` (20 pgTAP assertions).
+  - New: `src/lib/supabase/database.types.ts`, generated with `supabase gen types typescript --local`.
+  - New: `src/lib/auth/profile.ts` (server-only).
+    - `StaffRole` type.
+    - `getStaffAccess()`: reads the profile on every request; missing or inactive returns `denied`; a lookup error fails closed.
+    - `requireStaffAccess()`.
+  - New: `src/components/auth/access-denied.tsx` (the "Akses ditolak" page with a Logout button).
+  - New: `src/tests/staff-profile.test.ts` (7 tests).
+  - Modified: `src/lib/supabase/{server,browser}.ts` (typed with `Database`).
+  - Modified: `src/app/account/page.tsx` (shows name, email, role; enforces an active profile).
+  - Modified: `docs/01-architecture/LOCAL_DEVELOPMENT.md` (pgTAP and type generation commands; first-Admin SQL example; denied behavior).
+  - Modified: this file.
+- **Database:** The migration was applied to the LOCAL stack only with `npx --no-install supabase migration up --local` (2026-12-22T11:30:38.570+07:00 → 11:30:41.181+07:00, exit 0). No reset and no hosted project access. `migration list` shows local = remote = `20261222042957`. The local stack was stopped afterwards with `supabase stop` (data volume kept).
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Integration (DB / RLS) | `npx --no-install supabase test db` | 2026-12-22T11:30:44.704+07:00 | 2026-12-22T11:30:48.305+07:00 | PASS | 20/20 pgTAP assertions on the local stack. |
+| Unit | `npx --no-install vitest run src/tests/staff-profile.test.ts --reporter=verbose` | 2026-12-22T11:32:23.167+07:00 | 2026-12-22T11:32:27.277+07:00 | PASS | 7/7. |
+| Full test | `npm run test:run` | 2026-12-22T11:32:27.284+07:00 | 2026-12-22T11:32:32.040+07:00 | PASS | 8 files, 55/55. |
+| Lint | `npm run lint` | 2026-12-22T11:32:32.040+07:00 | 2026-12-22T11:32:38.065+07:00 | PASS | — |
+| Typecheck | `npm run typecheck` | 2026-12-22T11:32:38.065+07:00 | 2026-12-22T11:32:41.818+07:00 | PASS | — |
+| Build | `npm run build` | 2026-12-22T11:32:41.818+07:00 | 2026-12-22T11:32:43.450+07:00 | FAIL | `prebuild` `format:check` flagged 3 new files (`access-denied.tsx`, `profile.ts`, `staff-profile.test.ts`). Fixed with `npx --no-install prettier --write` (formatting only). |
+| Unit (re-run) | `npx --no-install vitest run src/tests/staff-profile.test.ts --reporter=verbose` | 2026-12-22T11:32:55.909+07:00 | 2026-12-22T11:32:59.671+07:00 | PASS | 7/7. |
+| Full test (re-run) | `npm run test:run` | 2026-12-22T11:32:59.672+07:00 | 2026-12-22T11:33:04.015+07:00 | PASS | 55/55. |
+| Lint (re-run) | `npm run lint` | 2026-12-22T11:33:04.015+07:00 | 2026-12-22T11:33:12.277+07:00 | PASS | — |
+| Typecheck (re-run) | `npm run typecheck` | 2026-12-22T11:33:12.278+07:00 | 2026-12-22T11:33:15.649+07:00 | PASS | — |
+| Build (re-run) | `npm run build` | 2026-12-22T11:33:15.649+07:00 | 2026-12-22T11:33:25.277+07:00 | PASS | Includes `format:check`. `/account` is a partial prerender. |
+| Integration (DB / RLS, final) | `npx --no-install supabase test db` | 2026-12-22T11:33:33.863+07:00 | 2026-12-22T11:33:37.349+07:00 | PASS | 20/20. |
+| Migration status | `npx --no-install supabase migration list` | 2026-12-22T11:33:37.390+07:00 | 2026-12-22T11:33:39.808+07:00 | PASS | Local migration applied. |
+| Manual browser smoke | — | — | — | NOT RUN | Needs a confirmed local Auth user with a password. Covered instead by the pgTAP RLS tests and the unit tests for the access logic. |
+
+- **Result:** The `staff_profiles` table and the ADMIN/STAFF roles exist, with RLS restricting browser sessions to reading their own row. Protected pages re-check the profile on every request, so an inactive or missing profile gets "Akses ditolak" immediately.
+- **Blockers / risks:** None. Auth users without a profile are denied until an Admin provisions one (intended). The profile email is a copy of the Auth email and is not synchronized (email changes are not supported in V1). Staff management, self-demotion and last-Admin rules, and audit logging stay in Phase 7.
+- **Next action:** Get the user's approval for the EXEC-012 commit. Then, with approval, plan "Server-side authorization and RLS baseline".
 
 <!--
 Copy this template for each subsequent execution:

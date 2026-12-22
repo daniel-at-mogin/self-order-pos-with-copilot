@@ -99,11 +99,35 @@ npx --no-install supabase migration list
 
 CLI versi yang dipasang menargetkan database lokal secara default untuk kedua perintah ini. Jangan tambahkan `--remote` ke alur lokal, dan jangan gunakan `db reset` untuk menerapkan migration yang tertunda. Migration yang sudah diterapkan harus tetap tidak berubah; buat migration baru untuk perbaikan. PostgreSQL lokal menggunakan versi mayor 17; verifikasi kesesuaian versi mayor dengan target hosted sebelum deployment.
 
-Belum ada migration domain atau seed pada tahap ini. Saat seed diperlukan, aktifkan melalui konfigurasi lokal dan gunakan data sintetis yang aman dijalankan ulang, tanpa data pribadi atau kredensial production.
+Belum ada seed pada tahap ini. Saat seed diperlukan, aktifkan melalui konfigurasi lokal dan gunakan data sintetis yang aman dijalankan ulang, tanpa data pribadi atau kredensial production.
+
+Database tests (pgTAP) live in `supabase/tests/`. With the local stack running and migrations applied, run them against the local database:
+
+```bash
+npx --no-install supabase test db
+```
+
+After a schema migration, regenerate the typed client definitions:
+
+```bash
+npx --no-install supabase gen types typescript --local > src/lib/supabase/database.types.ts
+npm run format
+```
 
 ### First Admin account
 
 Public Auth signup is disabled. After the Phase 1 migration creates `public.staff_profiles`, create a confirmed Auth user through local Supabase Studio and insert its profile with `role = 'ADMIN'` through the local SQL editor. Use only a local test identity. Do not put passwords or service-role credentials in migrations or seed files. Subsequent Staff accounts must be provisioned by an authorized server-side Admin flow.
+
+`name` must be trimmed and non-empty, and `email` must be the lowercase Auth email:
+
+```sql
+insert into public.staff_profiles (auth_user_id, name, email, role)
+select id, 'Local Admin', lower(email), 'ADMIN'
+from auth.users
+where email = '<local-test-admin-email>';
+```
+
+A signed-in user without a profile, or whose profile has `is_active = false`, sees an "Akses ditolak" page on protected pages. Browser sessions can only read their own profile; they cannot insert, update, or delete profiles.
 
 ## 7. Run the application
 
