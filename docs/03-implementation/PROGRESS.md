@@ -8,7 +8,7 @@
 - **Current phase:** Phase 0 — Foundation
 - **Current task:** Add lint, typecheck, test runner, env validation, logging, and error envelope
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T10:58:05.0776315+07:00 (EXEC-008 implementation commit confirmed)
+- **Last updated:** 2026-12-22T11:00:27.109+07:00 (EXEC-009 re-verification of EXEC-008)
 - **Next action:** Separately review the Phase 0 Supabase client boundaries when authorized.
 - **Open blockers:** None recorded.
 
@@ -274,6 +274,40 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Blockers / risks:** None for implementation. Vitest still emits the pre-existing Vite path-plugin advisory; all checks passed on retry. No hosted environment was accessed.
 - **Git:** Implementation commit `205d144 feat: harden foundation environment validation and logging` confirmed after approval. Tracker entry approved for a separate docs-only commit. No push. Existing `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` edits are outside scope.
 - **Next action:** Separately review the remaining Phase 0 Supabase client task after approval. No later phase was started.
+
+### EXEC-009 — Re-verify EXEC-008 with retained evidence
+
+- **Start:** 2026-12-22T10:59:06.086+07:00
+- **End:** 2026-12-22T11:00:27.109+07:00
+- **Phase / task:** Phase 0 — Foundation / Add lint, typecheck, test runner, env validation, logging, error envelope (re-verification)
+- **Objective:** Re-run EXEC-008 quality checks and the server-only boundary probe, retaining full command output. No new feature scope.
+- **Status:** COMPLETED
+- **Initial Git branch / commit:** `phase-0-foundation` / `c38c6e8` (ahead of origin by 2: `205d144`, `c38c6e8`; not pushed)
+- **Changed files:** `docs/03-implementation/PROGRESS.md` (this entry only)
+- **Evidence:** Full command output retained in the agent session folder (`files/exec009/*.log`), outside the repository.
+
+#### Verified facts
+
+- `205d144` contains only the 10 files listed in EXEC-008 (implementation, three test files, `package.json`/`package-lock.json` adding exact `server-only@0.0.1`, `LOCAL_DEVELOPMENT.md`). `c38c6e8` contains only `PROGRESS.md`.
+- `src/lib/env.server.ts` starts with `import "server-only"` and is the only module containing `SUPABASE_SERVICE_ROLE_KEY` / `getServerEnv`; outside tests nothing imports it yet. `src/lib/env.ts` exposes only public variables.
+- Env validation errors list variable names only (`Invalid public|server environment: <names>`); logger emits `JSON.stringify({ level, event, requestId })` only; error envelope shape `{ error: { code, message, requestId? } }` unchanged.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npm run test:run` | `2026-12-22T10:59:15.880+07:00` | `2026-12-22T10:59:23.856+07:00` | PASS | 4 files, 7 tests passed. |
+| Unit Test (per-test listing) | `npx --no-install vitest run --reporter=verbose` | `2026-12-22T11:00:08.715+07:00` | `2026-12-22T11:00:14.246+07:00` | PASS | 7/7: logger (1), error envelope (1), env validation (4), Home page (1). |
+| Full Test | `npm run test:run` | `2026-12-22T10:59:15.880+07:00` | `2026-12-22T10:59:23.856+07:00` | PASS | Same invocation is the full configured suite. |
+| Lint | `npm run lint` | `2026-12-22T10:59:23.866+07:00` | `2026-12-22T10:59:33.700+07:00` | PASS | `eslint`, exit 0, no findings. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:59:33.700+07:00` | `2026-12-22T10:59:43.476+07:00` | PASS | `tsc --noEmit`, exit 0. |
+| Build | `npm run build` | `2026-12-22T10:59:43.476+07:00` | `2026-12-22T10:59:59.272+07:00` | PASS | Prebuild `format:check` passed; compiled; `/`, `/_not-found` prerendered. |
+| Integration (server-only boundary probe) | Temporary `src/app/exec009-probe/page.tsx` (`"use client"` importing `@/lib/env.server`); `npx --no-install next build` | `2026-12-22T11:00:14.276+07:00` | `2026-12-22T11:00:19.925+07:00` | PASS (expected build failure) | Exit 1 with `You're importing a module that depends on "server-only" into a React Client Component module` at `src/lib/env.server.ts:1`. Probe deleted afterwards; not in the worktree. |
+| Migration verification | N/A | — | — | NOT APPLICABLE | No schema, seed, or migration changes. |
+
+- **Result:** EXEC-008 claims confirmed with retained evidence; EXEC-008 checklist items remain valid.
+- **Blockers / risks:** None. `205d144` and `c38c6e8` are local only. This EXEC-009 entry is uncommitted pending user approval.
+- **Next action:** User decides whether to commit this record and push; then, with approval, review the remaining Phase 0 Supabase browser/server client task.
 
 <!--
 Copy this template for each subsequent execution:
