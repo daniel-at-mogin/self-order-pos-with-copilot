@@ -306,8 +306,8 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 | Migration verification | N/A | — | — | NOT APPLICABLE | No schema, seed, or migration changes. |
 
 - **Result:** EXEC-008 claims confirmed with retained evidence; EXEC-008 checklist items remain valid.
-- **Blockers / risks:** None. `205d144` and `c38c6e8` are local only. This EXEC-009 entry is uncommitted pending user approval.
-- **Next action:** User decides whether to commit this record and push; then, with approval, review the remaining Phase 0 Supabase browser/server client task.
+- **Blockers / risks:** None. With user approval, this entry was committed as `8dcd8f9 docs: record EXEC-009 tooling re-verification` and `phase-0-foundation` (including `205d144`, `c38c6e8`) was pushed to `origin`. This post-push note is the only uncommitted tracker change.
+- **Next action:** With approval, review the remaining Phase 0 Supabase browser/server client task.
 
 <!--
 Copy this template for each subsequent execution:
