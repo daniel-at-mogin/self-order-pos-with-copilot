@@ -7,9 +7,9 @@
 
 - **Current phase:** Phase 0 — Foundation
 - **Current task:** Inspect repository and prepare the Phase 0 foundation plan
-- **Overall status:** NOT STARTED
-- **Last updated:** 2026-12-22T10:17:58+07:00
-- **Next action:** Inspect the repository and propose the Phase 0 foundation plan.
+- **Overall status:** IN PROGRESS
+- **Last updated:** 2026-12-22T10:35:12+07:00
+- **Next action:** Push the Phase 0 foundation commit to `phase-0-foundation`.
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -18,7 +18,7 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 
 | Phase | Scope | Status | Completed at (Asia/Jakarta) | Notes / blocker |
 |---|---|---|---|---|
-| 0 | Foundation | NOT STARTED | — | — |
+| 0 | Foundation | IN PROGRESS | — | Next.js foundation slice completed; remaining Phase 0 setup and tooling are still in scope. |
 | 1 | Auth, roles, and shell | NOT STARTED | — | — |
 | 2 | Restaurant settings, tables, sessions | NOT STARTED | — | — |
 | 3 | Catalog and customer flow | NOT STARTED | — | — |
@@ -34,9 +34,9 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 
 ### Phase 0 — Foundation
 
-- [ ] Inspect repository structure, package manager, existing conventions, and current implementation.
-- [ ] Propose the foundation implementation plan for review.
-- [ ] After approval, implement the agreed foundation slice(s).
+- [x] Inspect repository structure, package manager, existing conventions, and current implementation.
+- [~] Propose the foundation implementation plan for review.
+- [x] After approval, implement the agreed foundation slice(s). — EXEC-003
 
 ## 4. Prompt execution log
 
@@ -96,6 +96,56 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Result:** Translated the complete root README into English.
 - **Blockers / risks:** None.
 - **Next action:** Review the English README and continue with the approved Phase 0 foundation work.
+
+### EXEC-003 — Phase 0 foundation planning
+
+- **Start:** 2026-12-22T10:21:51+07:00
+- **End:** 2026-12-22T10:33:23+07:00
+- **Phase / task:** Phase 0 — Foundation / Initialize Next.js App Router + TypeScript + Tailwind + shadcn/ui
+- **Objective:** Complete the pre-implementation review and prepare an approval-ready foundation implementation plan without changing application code.
+- **Status:** COMPLETED
+- **Initial Git branch:** `master`
+- **Initial Git commit:** `c6ba248 documentation`
+- **Changed files:** `package.json`, `package-lock.json`, `.nvmrc`, `.env.example`, `.gitignore`, `components.json`, `eslint.config.mjs`, `next.config.ts`, `public/`, `src/`, `tsconfig.json`, `vitest.config.mts`, `docs/03-implementation/PROGRESS.md`
+
+#### Quality checks
+
+| Check | Exact command | Timestamp (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|
+| Unit Test | `npm run test:run` | `2026-12-22T10:32:24+07:00` | `2026-12-22T10:32:28+07:00` | PASS | 1 test file and 1 test passed. |
+| Integration Test | `N/A` | `2026-12-22T10:33:23+07:00` | `2026-12-22T10:33:23+07:00` | NOT APPLICABLE | This foundation slice has no database or integration behavior. |
+| Full Test | `npm run test:run` | `2026-12-22T10:32:24+07:00` | `2026-12-22T10:32:28+07:00` | PASS | This is the configured full Vitest suite and it passed. |
+| Lint | `npm run lint` | `2026-12-22T10:32:34+07:00` | `2026-12-22T10:32:40+07:00` | PASS | ESLint completed without errors. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:32:48+07:00` | `2026-12-22T10:32:52+07:00` | PASS | `tsc --noEmit` completed without errors. |
+| Format | `npm run format:check` | `2026-12-22T10:33:00+07:00` | `2026-12-22T10:33:10+07:00` | PASS | Prebuild formatting check passed. |
+| Build | `npm run build` | `2026-12-22T10:33:00+07:00` | `2026-12-22T10:33:10+07:00` | PASS | Production build and static page generation passed. |
+| Dev Server Smoke | `npm run dev -- --hostname 127.0.0.1 --port 3100` | `2026-12-22T10:31:17+07:00` | `2026-12-22T10:31:17+07:00` | PASS | Server was ready and returned HTTP 200 for `/` with the expected title. |
+
+- **Result:** Initialized the Next.js App Router, TypeScript, Tailwind CSS, and shadcn/ui foundation. Added Vitest, lint, typecheck, formatting, environment validation, Supabase browser/server client structure, shared design tokens, a foundation smoke test, and placeholder environment configuration.
+- **Blockers / risks:** Full Supabase CLI stack, migrations, and seed data remain outside this execution task. The service-role credential must remain server-only. The Vitest suite currently contains only a smoke test.
+- **Next action:** In a separate approved Phase 0 execution, configure the Supabase local/dev/prod environment and migration workflow.
+
+### EXEC-004 — Create and publish Phase 0 base branch
+
+- **Start:** 2026-12-22T10:35:12+07:00
+- **End:** Pending
+- **Phase / task:** Phase 0 — Foundation / Create base branch and publish foundation changes
+- **Objective:** Create `phase-0-foundation`, commit the implemented Phase 0 foundation, and push it to `origin`.
+- **Status:** IN_PROGRESS
+- **Initial Git branch:** `master`
+- **Initial Git commit:** `c6ba248 documentation`
+- **Changed files:** `docs/03-implementation/PROGRESS.md`
+
+#### Quality checks
+
+| Check | Exact command | Timestamp (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|
+| Test | `npm run test:run` | Not run | NOT RUN | No code changes are planned in this branch/publish operation. |
+| Lint | `npm run lint` | Not run | NOT RUN | No code changes are planned in this branch/publish operation. |
+| Build | `npm run build` | Not run | NOT RUN | No code changes are planned in this branch/publish operation. |
+| Typecheck | `npm run typecheck` | Not run | NOT RUN | No code changes are planned in this branch/publish operation. |
+
+- **Result / next action:** Branch and publish operation in progress.
 
 <!--
 Copy this template for each subsequent execution:
