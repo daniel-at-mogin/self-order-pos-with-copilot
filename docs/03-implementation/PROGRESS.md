@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 1 — Auth, roles, and shell
-- **Current task:** Staff profile and roles ADMIN/STAFF — EXEC-012 (implemented and verified; commit pending user approval)
+- **Current task:** Staff profile and roles ADMIN/STAFF — EXEC-012 (`a31988e`, local, not pushed)
 - **Overall status:** IN PROGRESS
 - **Last updated:** 2026-12-22T11:34:12.366+07:00 (EXEC-012)
-- **Next action:** Review and approve the EXEC-012 commit; then, with approval, plan "Server-side authorization and RLS baseline".
+- **Next action:** With approval, push `phase-1-auth`, then plan "Server-side authorization and RLS baseline".
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -401,7 +401,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **End:** 2026-12-22T11:34:12.366+07:00
 - **Phase / task:** Phase 1 — Auth, roles, and shell / Staff profile and roles ADMIN/STAFF
 - **Objective:** Pre-implementation review and plan for the `staff_profiles` data model, the `ADMIN`/`STAFF` role type, and active-profile enforcement on protected pages. Implementation only after approval.
-- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Status:** COMPLETED (implemented and verified; committed with user approval as `a31988e feat: add staff profiles with ADMIN/STAFF roles`, local, not pushed). On user request, this hash note was committed together with the user's `AGENTS.md` (Next.js agent-upgrade block) and `docs/TEMPLATE_PROMPT.md` changes in a follow-up docs commit.
 - **Plan approval:** 2026-12-22T11:29:14.425+07:00. The user approved the plan with two choices: a signed-in user with a missing or inactive profile sees an "Akses ditolak" page with a Logout button, and `GET /api/v1/staff/profile` is deferred to the Staff layout / profile page task.
 - **Initial Git branch / commit:** `phase-1-auth` / `a5b4211` (local, not pushed)
 - **Initial worktree:** `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` modified by the user (preserve, do not commit); `docs/03-implementation/PROGRESS.md` holds the uncommitted EXEC-011 hash note; ~20 other files differ only in line endings.
@@ -447,7 +447,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 
 - **Result:** The `staff_profiles` table and the ADMIN/STAFF roles exist, with RLS restricting browser sessions to reading their own row. Protected pages re-check the profile on every request, so an inactive or missing profile gets "Akses ditolak" immediately.
 - **Blockers / risks:** None. Auth users without a profile are denied until an Admin provisions one (intended). The profile email is a copy of the Auth email and is not synchronized (email changes are not supported in V1). Staff management, self-demotion and last-Admin rules, and audit logging stay in Phase 7.
-- **Next action:** Get the user's approval for the EXEC-012 commit. Then, with approval, plan "Server-side authorization and RLS baseline".
+- **Next action:** With approval, push `phase-1-auth`. Then, with approval, plan "Server-side authorization and RLS baseline".
 
 <!--
 Copy this template for each subsequent execution:

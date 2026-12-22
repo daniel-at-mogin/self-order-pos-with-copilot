@@ -2,9 +2,9 @@
 
 Saya ingin mengimplementasikan fase berikut:
 
-**Phase:** `0`
-**Name:** `Foundation`
-**Execution Task:** `Add lint, typecheck, test runner, env validation, logging, error envelope.`
+**Phase:** `1`
+**Name:** `Auth, roles, and shell`
+**Execution Task:** `Staff profile and roles ADMIN/STAFF.`
 
 Ikuti seluruh instruksi dalam `AGENTS.md`, `AI_INSTRUCTIONS.md`, `IMPLEMENTATION_PLAN.md`, dan dokumentasi proyek yang relevan.
 
