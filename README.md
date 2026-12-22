@@ -2,7 +2,7 @@
 
 This is a self-service ordering system for a single-outlet restaurant that starts by scanning a table QR code. Customers can browse the menu, build an order, apply a voucher, pay with Midtrans QRIS, and open their confirmation or receipt using an order-specific token.
 
-The project documentation defines the product scope, business rules, architecture, user journeys, UI specifications, and implementation plan. **Application source code is not yet available in this repository; at present, the repository contains documentation and implementation-progress tracking.**
+The project documentation defines the product scope, business rules, architecture, user journeys, UI specifications, and implementation plan.
 
 ## Product Goals
 
@@ -14,7 +14,7 @@ The project documentation defines the product scope, business rules, architectur
 
 ## Implementation Status
 
-The project is in **Phase 0 — Foundation**. Implementation has not started, according to the [progress tracker](docs/03-implementation/PROGRESS.md).
+The project is in **Phase 0 — Foundation**. The Next.js scaffold is in place; see the [progress tracker](docs/03-implementation/PROGRESS.md) for verification and remaining work.
 
 The planned phase sequence is:
 
@@ -54,16 +54,17 @@ The target architecture and proposed code organization are documented in [the pr
 |-- AGENTS.md                         # Repository working instructions
 |-- PRODUCT.md                        # Platform summary and product principles
 |-- README.md                         # Repository guide
-|-- docs/
-|   |-- README.md                     # Documentation map
-|   |-- 00-product/                   # PRD, business rules, journeys, and UI specifications
-|   |-- 01-architecture/              # Architecture, database, API, security, and integrations
-|   |-- 02-quality/                   # Testing strategy and acceptance criteria
-|   |-- 03-implementation/            # Implementation plan and progress tracker
-|   |-- 04-ai/                        # Coding-agent instructions
-|   |-- reference/                    # Consolidated reference document
-|   `-- legacy/                       # Historical reference
-`-- .gitignore                        # To be added with application source code
+|-- src/                              # Next.js application and tests
+|-- supabase/                         # Local CLI configuration and migration workspace
+`-- docs/
+    |-- README.md                     # Documentation map
+    |-- 00-product/                   # PRD, business rules, journeys, and UI specifications
+    |-- 01-architecture/              # Architecture, database, API, security, and integrations
+    |-- 02-quality/                   # Testing strategy and acceptance criteria
+    |-- 03-implementation/            # Implementation plan and progress tracker
+    |-- 04-ai/                        # Coding-agent instructions
+    |-- reference/                    # Consolidated reference document
+    `-- legacy/                       # Historical reference
 ```
 
 ## Main Documentation
@@ -95,7 +96,14 @@ The agreed local setup is:
 
 The complete operational guide, including database migrations and seed data, is available in the [local development guide](docs/01-architecture/LOCAL_DEVELOPMENT.md).
 
-Implementation work must provide `package.json`, `.nvmrc`, `.env.example`, and application scripts before run, test, lint, typecheck, and build commands can be used.
+With Docker Desktop running, install the pinned dependencies and start Supabase locally:
+
+```bash
+npm ci
+npx --no-install supabase start
+```
+
+Configure local-only Supabase values as described in the [local development guide](docs/01-architecture/LOCAL_DEVELOPMENT.md), then start the app with `npm run dev`. Never use hosted production credentials for this workflow.
 
 ## Important Technical Principles
 

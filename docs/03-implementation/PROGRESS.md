@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 0 — Foundation
-- **Current task:** Inspect repository and prepare the Phase 0 foundation plan
-- **Overall status:** NOT STARTED
-- **Last updated:** 2026-12-22T10:17:58+07:00
-- **Next action:** Inspect the repository and propose the Phase 0 foundation plan.
+- **Current task:** Add lint, typecheck, test runner, env validation, logging, and error envelope
+- **Overall status:** IN PROGRESS
+- **Last updated:** 2026-12-22T11:00:27.109+07:00 (EXEC-009 re-verification of EXEC-008)
+- **Next action:** Separately review the Phase 0 Supabase client boundaries when authorized.
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -18,7 +18,7 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 
 | Phase | Scope | Status | Completed at (Asia/Jakarta) | Notes / blocker |
 |---|---|---|---|---|
-| 0 | Foundation | NOT STARTED | — | — |
+| 0 | Foundation | IN PROGRESS | — | Next.js scaffold, Supabase environment/migration workflow, and tooling/shared helpers verified; Supabase client boundaries remain a separate task. |
 | 1 | Auth, roles, and shell | NOT STARTED | — | — |
 | 2 | Restaurant settings, tables, sessions | NOT STARTED | — | — |
 | 3 | Catalog and customer flow | NOT STARTED | — | — |
@@ -34,9 +34,14 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 
 ### Phase 0 — Foundation
 
-- [ ] Inspect repository structure, package manager, existing conventions, and current implementation.
-- [ ] Propose the foundation implementation plan for review.
-- [ ] After approval, implement the agreed foundation slice(s).
+- [x] Inspect repository structure, package manager, existing conventions, and current implementation.
+- [~] Propose the foundation implementation plan for review.
+- [x] After approval, implement the agreed foundation slice(s). — EXEC-003
+- [x] Review and propose the Supabase environment and migration workflow. — EXEC-005; approved before implementation.
+- [x] Configure and verify the Supabase environment and migration workflow. — EXEC-005; verified 2026-12-22T10:47:12.0919132+07:00. Scope: `supabase/`, npm manifests, and local development docs.
+- [x] Review and propose the tooling, environment validation, logging, and error envelope plan. — EXEC-007; approval recorded by EXEC-008 at 2026-12-22T10:54:54.9516105+07:00.
+- [x] Verify configured lint, typecheck, and test runner. — EXEC-008; verified 2026-12-22T10:57:05.5273071+07:00. Existing npm scripts and ESLint, TypeScript, and Vitest configs.
+- [x] Verify environment validation, safe logging, and the existing error envelope against the API requirements. — EXEC-008; verified 2026-12-22T10:57:05.5273071+07:00. Scope: `src/lib/env*.ts`, `src/lib/logging/logger.ts`, `src/lib/http/error-envelope.ts`, and their tests.
 
 ## 4. Prompt execution log
 
@@ -96,6 +101,213 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Result:** Translated the complete root README into English.
 - **Blockers / risks:** None.
 - **Next action:** Review the English README and continue with the approved Phase 0 foundation work.
+
+### EXEC-003 — Phase 0 foundation planning
+
+- **Start:** 2026-12-22T10:21:51+07:00
+- **End:** 2026-12-22T10:33:23+07:00
+- **Phase / task:** Phase 0 — Foundation / Initialize Next.js App Router + TypeScript + Tailwind + shadcn/ui
+- **Objective:** Complete the pre-implementation review and prepare an approval-ready foundation implementation plan without changing application code.
+- **Status:** COMPLETED
+- **Initial Git branch:** `master`
+- **Initial Git commit:** `c6ba248 documentation`
+- **Changed files:** `package.json`, `package-lock.json`, `.nvmrc`, `.env.example`, `.gitignore`, `components.json`, `eslint.config.mjs`, `next.config.ts`, `public/`, `src/`, `tsconfig.json`, `vitest.config.mts`, `docs/03-implementation/PROGRESS.md`
+
+#### Quality checks
+
+| Check | Exact command | Timestamp (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|
+| Unit Test | `npm run test:run` | `2026-12-22T10:32:24+07:00` | `2026-12-22T10:32:28+07:00` | PASS | 1 test file and 1 test passed. |
+| Integration Test | `N/A` | `2026-12-22T10:33:23+07:00` | `2026-12-22T10:33:23+07:00` | NOT APPLICABLE | This foundation slice has no database or integration behavior. |
+| Full Test | `npm run test:run` | `2026-12-22T10:32:24+07:00` | `2026-12-22T10:32:28+07:00` | PASS | This is the configured full Vitest suite and it passed. |
+| Lint | `npm run lint` | `2026-12-22T10:32:34+07:00` | `2026-12-22T10:32:40+07:00` | PASS | ESLint completed without errors. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:32:48+07:00` | `2026-12-22T10:32:52+07:00` | PASS | `tsc --noEmit` completed without errors. |
+| Format | `npm run format:check` | `2026-12-22T10:33:00+07:00` | `2026-12-22T10:33:10+07:00` | PASS | Prebuild formatting check passed. |
+| Build | `npm run build` | `2026-12-22T10:33:00+07:00` | `2026-12-22T10:33:10+07:00` | PASS | Production build and static page generation passed. |
+| Dev Server Smoke | `npm run dev -- --hostname 127.0.0.1 --port 3100` | `2026-12-22T10:31:17+07:00` | `2026-12-22T10:31:17+07:00` | PASS | Server was ready and returned HTTP 200 for `/` with the expected title. |
+
+- **Result:** Initialized the Next.js App Router, TypeScript, Tailwind CSS, and shadcn/ui foundation. Added Vitest, lint, typecheck, formatting, environment validation, Supabase browser/server client structure, shared design tokens, a foundation smoke test, and placeholder environment configuration.
+- **Blockers / risks:** Full Supabase CLI stack, migrations, and seed data remain outside this execution task. The service-role credential must remain server-only. The Vitest suite currently contains only a smoke test.
+- **Next action:** In a separate approved Phase 0 execution, configure the Supabase local/dev/prod environment and migration workflow.
+
+### EXEC-004 — Create and publish Phase 0 base branch
+
+- **Start:** 2026-12-22T10:35:12+07:00
+- **End:** 2026-12-22T10:35:56+07:00
+- **Phase / task:** Phase 0 — Foundation / Create base branch and publish foundation changes
+- **Objective:** Create `phase-0-foundation`, commit the implemented Phase 0 foundation, and push it to `origin`.
+- **Status:** COMPLETED
+- **Initial Git branch:** `master`
+- **Initial Git commit:** `c6ba248 documentation`
+- **Changed files:** `docs/03-implementation/PROGRESS.md`
+
+#### Quality checks
+
+| Check | Exact command | Timestamp (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|
+| Test | `N/A` | `2026-12-22T10:35:56+07:00` | `2026-12-22T10:35:56+07:00` | NOT APPLICABLE | No source code was changed in this branch/publish execution; foundation checks passed in EXEC-003. |
+| Lint | `N/A` | `2026-12-22T10:35:56+07:00` | `2026-12-22T10:35:56+07:00` | NOT APPLICABLE | No source code was changed in this branch/publish execution; foundation checks passed in EXEC-003. |
+| Build | `N/A` | `2026-12-22T10:35:56+07:00` | `2026-12-22T10:35:56+07:00` | NOT APPLICABLE | No source code was changed in this branch/publish execution; foundation checks passed in EXEC-003. |
+| Typecheck | `N/A` | `2026-12-22T10:35:56+07:00` | `2026-12-22T10:35:56+07:00` | NOT APPLICABLE | No source code was changed in this branch/publish execution; foundation checks passed in EXEC-003. |
+
+- **Commit:** `980f6be feat: initialize Phase 0 foundation`
+- **Push:** `phase-0-foundation` published to `origin` and configured to track `origin/phase-0-foundation`.
+- **Result:** Created and pushed the Phase 0 base branch with the foundation implementation.
+- **Blockers / risks:** The pre-existing `docs/TEMPLATE_PROMPT.md` edit was intentionally left uncommitted because it is outside this foundation commit.
+- **Next action:** Continue Phase 0 by configuring the local/development/production Supabase environment and migration workflow.
+
+### EXEC-005 — Supabase environment and migration workflow
+
+- **Start:** 2026-12-22T10:38:44.517+07:00
+- **End:** 2026-12-22T10:47:26.8941591+07:00
+- **Phase / task:** Phase 0 — Foundation / Configure Supabase local/dev/prod environments and migration workflow
+- **Objective:** Continue EXEC-004 by reviewing, proposing, and, once approved, implementing the Supabase workflow without accessing hosted environments.
+- **Status:** COMPLETED
+- **Initial Git branch / commit:** `phase-0-foundation` / `6689bbb`
+- **Implementation commit:** `8dc6b03 feat: configure local Supabase infrastructure`
+- **Changed files:** `package.json`, `package-lock.json`, `supabase/config.jsonc`, `supabase/.gitignore`, `supabase/README.md`, `README.md`, `docs/01-architecture/LOCAL_DEVELOPMENT.md`, `docs/03-implementation/PROGRESS.md`
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npm run test:run` | `2026-12-22T10:41:46.5136525+07:00` | `2026-12-22T10:42:08.3231213+07:00` | PASS | One test passed. |
+| Full Test | `npm run test:run` | `2026-12-22T10:41:46.5136525+07:00` | `2026-12-22T10:42:08.3231213+07:00` | PASS | Same invocation covered the full configured suite. |
+| Lint | `npm run lint` | `2026-12-22T10:42:08.3309323+07:00` | `2026-12-22T10:42:21.8764446+07:00` | PASS | ESLint. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:42:21.8773733+07:00` | `2026-12-22T10:42:27.6809146+07:00` | PASS | TypeScript. |
+| Build | `npm run build` | `2026-12-22T10:42:27.6814801+07:00` | `2026-12-22T10:42:42.5210264+07:00` | PASS | Includes the prebuild formatting check. |
+| Integration (first attempt) | `npx --no-install supabase --workdir $scratch start`, `migration new phase0_smoke`, `migration list` | `2026-12-22T10:40:51.9167668+07:00` | `2026-12-22T10:45:35.6982803+07:00` | FAIL | Stack started and migration commands returned exit 0; the smoke harness's pending-list assertion failed, so it stopped before applying the migration. Stack stopped successfully. |
+| Integration (retry) | `npx --no-install supabase --workdir $scratch start`, `migration new phase0_smoke`, `migration list`, `migration up`, `migration list`, `migration up`; SQL assertions via `docker exec` and `psql` on the isolated database container | `2026-12-22T10:45:53.8736887+07:00` | `2026-12-22T10:47:12.0919132+07:00` | PASS | Verified schema creation, a single migration ledger entry, and safe re-run. Stopped the isolated stack and removed the temporary migration files without a database reset. |
+
+- **Result:** Pinned Supabase CLI 3.7.0; initialized the Docker-backed local stack; configured the approved local signup and password rules; documented local migrations and separate hosted staging and production environments.
+- **Blockers / risks:** None for the approved slice. Hosted environments were not accessed or provisioned. No domain migration or seed was added. Existing unrelated workspace changes were preserved.
+- **Next action:** Review the remaining Phase 0 tooling and Supabase client boundaries. No later phase was started.
+
+### EXEC-006 — Independent re-verification of EXEC-005
+
+- **Start:** 2026-12-22T10:49:18.204+07:00
+- **End:** 2026-12-22T10:51:42.613+07:00
+- **Phase / task:** Phase 0 — Foundation / Configure Supabase local/dev/prod environments and migration workflow (re-verification)
+- **Objective:** Re-verify EXEC-005 claims with retained evidence: Git state, commit contents, config safety, quality checks, and the migration smoke workflow. No new feature scope.
+- **Status:** COMPLETED
+- **Initial Git branch / commit:** `phase-0-foundation` / `38f4273` (ahead of `origin/phase-0-foundation` by 2; `8dc6b03` and `38f4273` not pushed)
+- **Commit:** `714acc4 docs: record EXEC-006 Supabase re-verification`
+- **Push:** Pushed to `origin/phase-0-foundation` at 2026-12-22T10:53:07.573+07:00.
+- **Changed files:** `docs/03-implementation/PROGRESS.md` (this entry only)
+
+#### Verified facts
+
+- `8dc6b03` contains only `README.md`, `docs/01-architecture/LOCAL_DEVELOPMENT.md`, `package.json`, `package-lock.json`, `supabase/.gitignore`, `supabase/README.md`, `supabase/config.jsonc`. `38f4273` contains only `docs/03-implementation/PROGRESS.md`.
+- `package.json` pins `supabase` `3.7.0` (dev dependency); `npx --no-install supabase --version` → `3.7.0`. Docker server `29.10.1`.
+- `supabase/config.jsonc`: `enable_signup: false`, `minimum_password_length: 8`, `password_requirements: "letters_digits"`, Postgres `major_version: 17`. Secret-like fields use only `env(...)` references or are commented examples; no literal secrets.
+- No `supabase/migrations/` directory or seed is committed; no hosted project was linked or accessed.
+- Docs reference `supabase/config.jsonc` (not `config.toml`) and document separate local / staging / production Supabase projects.
+- User changes `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` remain uncommitted and untouched.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npm run test:run` | `2026-12-22T10:49:36.239+07:00` | `2026-12-22T10:49:44.192+07:00` | PASS | 1 file, 1 test passed. |
+| Full Test | `npm run test:run` | `2026-12-22T10:49:36.239+07:00` | `2026-12-22T10:49:44.192+07:00` | PASS | Same invocation is the full configured suite. |
+| Lint | `npm run lint` | `2026-12-22T10:49:44.194+07:00` | `2026-12-22T10:49:56.141+07:00` | PASS | Exit 0. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:49:56.142+07:00` | `2026-12-22T10:50:00.078+07:00` | PASS | Exit 0. |
+| Build | `npm run build` | `2026-12-22T10:50:00.078+07:00` | `2026-12-22T10:50:12.034+07:00` | PASS | Includes prebuild format check; routes `/`, `/_not-found` prerendered. |
+| Integration (migration smoke) | Scratch copy of `supabase/config.jsonc` with `project_id` `exec006-smoke`; `npx --no-install supabase --workdir <scratch> start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor`, `migration new phase0_smoke`, `migration list --local`, `migration up --local`, `migration list --local`, `migration up --local`, `psql` assertions via `docker exec supabase_db_exec006-smoke`, `stop --no-backup` | `2026-12-22T10:50:29.118+07:00` | `2026-12-22T10:51:28.833+07:00` | PASS | All CLI steps exit 0. List before up: local `20261222035108`, remote empty; after up: both `20261222035108`. Rerun applied `[]`. `public.phase0_smoke` exists (`t`); ledger count for `phase0_smoke` = 1. Stack stopped; no `exec006` containers remain; scratch migration never in the repository. No `db reset`. CLI warns `--local` is redundant (to be removed in v4). |
+
+- **Result:** All EXEC-005 claims confirmed with retained evidence. The EXEC-005 checklist items remain valid.
+- **Blockers / risks:** None. User approved committing this record and pushing the branch. This post-push tracker detail is being committed separately.
+- **Next action:** Review the remaining Phase 0 items (env validation, logging/error envelope, Supabase client boundaries) with approval.
+
+### EXEC-007 — Review foundation tooling and shared helpers
+
+- **Start:** 2026-12-22T10:53:48.1430111+07:00
+- **End:** 2026-12-22T10:54:10.7382386+07:00
+- **Phase / task:** Phase 0 — Foundation / Add lint, typecheck, test runner, env validation, logging, error envelope
+- **Objective:** Review what EXEC-003 already delivered and propose the smallest implementation and verification plan for approval.
+- **Status:** BLOCKED (awaiting implementation approval)
+- **Initial Git branch / commit:** `phase-0-foundation` / `5eb8b4cd4002e443aa153279e5e6424d4caa87b2`
+- **Initial worktree:** `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` already modified; no staged changes. Preserve both.
+- **Changed files:** `docs/03-implementation/PROGRESS.md` only.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npm run test:run` | — | — | NOT RUN | Approval-gated planning only. |
+| Full Test | `npm run test:run` | — | — | NOT RUN | Same configured Vitest invocation; deferred until approval. |
+| Integration Test | N/A | — | — | NOT APPLICABLE | No route, database, or provider behavior changed. |
+| Lint | `npm run lint` | — | — | NOT RUN | Approval-gated planning only. |
+| Typecheck | `npm run typecheck` | — | — | NOT RUN | Approval-gated planning only. |
+| Build | `npm run build` | — | — | NOT RUN | Approval-gated planning only. |
+
+- **Result:** ESLint, strict TypeScript, and Vitest with one page smoke test already exist. Public and server environment validation currently share a module imported by the browser client. The logger forwards arbitrary context without enforcing correlation fields. The error helper already returns `error.code`, `error.message`, and optional `error.requestId`; the API spec requires stable codes and safe messages, but does not specify another error shape.
+- **Proposed scope:** Keep existing tooling; isolate server environment validation and report validation failures without raw values; constrain structured logs to safe metadata and support request correlation; preserve and test the existing error shape with caller-supplied public messages. Add focused tests and update directly related developer guidance. No migration, hosted access, or Supabase client implementation changes.
+- **Blockers / risks:** Plan approval required. No commit or push performed.
+- **Next action:** After approval, implement the scoped changes and run the configured checks.
+
+### EXEC-008 — Implement and verify foundation tooling and shared helpers
+
+- **Start:** 2026-12-22T10:54:54.9516105+07:00
+- **End:** 2026-12-22T10:58:05.0776315+07:00
+- **Phase / task:** Phase 0 — Foundation / Add lint, typecheck, test runner, env validation, logging, error envelope
+- **Objective:** Implement and verify the plan approved after EXEC-007 without changing API or database contracts.
+- **Status:** COMPLETED
+- **Initial Git branch / commit:** `phase-0-foundation` / `5eb8b4cd4002e443aa153279e5e6424d4caa87b2`
+- **Changed files:** `package.json`, `package-lock.json`, `src/lib/env.ts`, `src/lib/env.server.ts`, `src/lib/logging/logger.ts`, `src/lib/http/error-envelope.ts`, `src/tests/env.test.ts`, `src/tests/logger.test.ts`, `src/tests/error-envelope.test.ts`, `docs/01-architecture/LOCAL_DEVELOPMENT.md`, `docs/03-implementation/PROGRESS.md`.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test / Full Test (first attempt) | `npm run test:run` | `2026-12-22T10:55:41.6676809+07:00` | `2026-12-22T10:55:50.7736902+07:00` | FAIL | Vitest could not resolve the `server-only` marker. Installed the marker used by Next.js with `npm install --save-exact server-only@0.0.1 --no-audit --no-fund`. |
+| Integration (Next.js boundary probe, first attempt) | `npm run build` | `2026-12-22T10:56:11.2495097+07:00` | `2026-12-22T10:56:15.0825944+07:00` | FAIL | Formatting hook stopped the temporary probe before compilation; formatted the probe and retried. |
+| Integration (Next.js boundary probe, retry) | `npm run build` | `2026-12-22T10:56:23.8772056+07:00` | `2026-12-22T10:56:30.3760467+07:00` | PASS | Expected build exit 1: Next.js explicitly rejected the temporary Client Component importing `env.server.ts`. Removed the probe before the normal build. |
+| Unit Test | `npm run test:run` | `2026-12-22T10:56:37.5758935+07:00` | `2026-12-22T10:56:44.2605371+07:00` | PASS | Seven tests in four files. |
+| Full Test | `npm run test:run` | `2026-12-22T10:56:37.5758935+07:00` | `2026-12-22T10:56:44.2605371+07:00` | PASS | Same invocation covered the entire configured suite. |
+| Lint | `npm run lint` | `2026-12-22T10:56:44.2631849+07:00` | `2026-12-22T10:56:51.4798951+07:00` | PASS | ESLint. |
+| Build | `npm run build` | `2026-12-22T10:56:51.4798951+07:00` | `2026-12-22T10:57:02.1692171+07:00` | PASS | Includes the prebuild formatting check. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:57:02.1692171+07:00` | `2026-12-22T10:57:05.5273071+07:00` | PASS | `tsc --noEmit`. |
+| Migration verification | N/A | — | — | NOT APPLICABLE | No schema, seed, or migration changes. |
+
+- **Result:** Kept existing npm tooling, enforced a server-only boundary for private configuration, and verified that invalid configuration reports variable names without values. Structured logs carry an event, severity, and optional request ID without copying arbitrary context. The error response shape did not change.
+- **Blockers / risks:** None for implementation. Vitest still emits the pre-existing Vite path-plugin advisory; all checks passed on retry. No hosted environment was accessed.
+- **Git:** Implementation commit `205d144 feat: harden foundation environment validation and logging` confirmed after approval. Tracker entry approved for a separate docs-only commit. No push. Existing `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` edits are outside scope.
+- **Next action:** Separately review the remaining Phase 0 Supabase client task after approval. No later phase was started.
+
+### EXEC-009 — Re-verify EXEC-008 with retained evidence
+
+- **Start:** 2026-12-22T10:59:06.086+07:00
+- **End:** 2026-12-22T11:00:27.109+07:00
+- **Phase / task:** Phase 0 — Foundation / Add lint, typecheck, test runner, env validation, logging, error envelope (re-verification)
+- **Objective:** Re-run EXEC-008 quality checks and the server-only boundary probe, retaining full command output. No new feature scope.
+- **Status:** COMPLETED
+- **Initial Git branch / commit:** `phase-0-foundation` / `c38c6e8` (ahead of origin by 2: `205d144`, `c38c6e8`; not pushed)
+- **Changed files:** `docs/03-implementation/PROGRESS.md` (this entry only)
+- **Evidence:** Full command output retained in the agent session folder (`files/exec009/*.log`), outside the repository.
+
+#### Verified facts
+
+- `205d144` contains only the 10 files listed in EXEC-008 (implementation, three test files, `package.json`/`package-lock.json` adding exact `server-only@0.0.1`, `LOCAL_DEVELOPMENT.md`). `c38c6e8` contains only `PROGRESS.md`.
+- `src/lib/env.server.ts` starts with `import "server-only"` and is the only module containing `SUPABASE_SERVICE_ROLE_KEY` / `getServerEnv`; outside tests nothing imports it yet. `src/lib/env.ts` exposes only public variables.
+- Env validation errors list variable names only (`Invalid public|server environment: <names>`); logger emits `JSON.stringify({ level, event, requestId })` only; error envelope shape `{ error: { code, message, requestId? } }` unchanged.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npm run test:run` | `2026-12-22T10:59:15.880+07:00` | `2026-12-22T10:59:23.856+07:00` | PASS | 4 files, 7 tests passed. |
+| Unit Test (per-test listing) | `npx --no-install vitest run --reporter=verbose` | `2026-12-22T11:00:08.715+07:00` | `2026-12-22T11:00:14.246+07:00` | PASS | 7/7: logger (1), error envelope (1), env validation (4), Home page (1). |
+| Full Test | `npm run test:run` | `2026-12-22T10:59:15.880+07:00` | `2026-12-22T10:59:23.856+07:00` | PASS | Same invocation is the full configured suite. |
+| Lint | `npm run lint` | `2026-12-22T10:59:23.866+07:00` | `2026-12-22T10:59:33.700+07:00` | PASS | `eslint`, exit 0, no findings. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:59:33.700+07:00` | `2026-12-22T10:59:43.476+07:00` | PASS | `tsc --noEmit`, exit 0. |
+| Build | `npm run build` | `2026-12-22T10:59:43.476+07:00` | `2026-12-22T10:59:59.272+07:00` | PASS | Prebuild `format:check` passed; compiled; `/`, `/_not-found` prerendered. |
+| Integration (server-only boundary probe) | Temporary `src/app/exec009-probe/page.tsx` (`"use client"` importing `@/lib/env.server`); `npx --no-install next build` | `2026-12-22T11:00:14.276+07:00` | `2026-12-22T11:00:19.925+07:00` | PASS (expected build failure) | Exit 1 with `You're importing a module that depends on "server-only" into a React Client Component module` at `src/lib/env.server.ts:1`. Probe deleted afterwards; not in the worktree. |
+| Migration verification | N/A | — | — | NOT APPLICABLE | No schema, seed, or migration changes. |
+
+- **Result:** EXEC-008 claims confirmed with retained evidence; EXEC-008 checklist items remain valid.
+- **Blockers / risks:** None. With user approval, this entry was committed as `8dcd8f9 docs: record EXEC-009 tooling re-verification` and `phase-0-foundation` (including `205d144`, `c38c6e8`) was pushed to `origin`. This post-push note is the only uncommitted tracker change.
+- **Next action:** With approval, review the remaining Phase 0 Supabase browser/server client task.
 
 <!--
 Copy this template for each subsequent execution:

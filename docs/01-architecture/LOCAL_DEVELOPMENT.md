@@ -20,39 +20,33 @@ Supabase CLI mengelola container local stack. Jangan membuat container duplikat 
 
 Install dan siapkan: 
 
-1. Node.js 24 (lihat `.nvmrc`; `package.json` menetapkan minimum 20.9).
+1. Node.js 24 (lihat `.nvmrc` dan `engines` di `package.json`).
 2. npm 11.13.0 (ditetapkan melalui `packageManager` di `package.json`).
 3. Docker Desktop, dalam keadaan running.
-4. Supabase CLI, sebaiknya dijalankan melalui dependency/dev script proyek atau `npx supabase` agar versi CLI dapat dikendalikan.
+4. Supabase CLI, dipasang sebagai dev dependency proyek dengan `npm ci`.
 
 ## 4. Initialize and start Supabase
 
-Jika folder `supabase/` belum diinisialisasi:
+Gunakan konfigurasi yang sudah ada di [supabase/config.jsonc](../../supabase/config.jsonc). Dari root proyek, pasang dependency dan jalankan local stack:
 
 ```bash
-npx supabase init
-```
-
-Jalankan local stack:
-
-```bash
-npx supabase start
+npm ci
+npx --no-install supabase start
 ```
 
 Perintah pertama dapat mengunduh image yang dibutuhkan dan memerlukan koneksi internet. Setelah stack berjalan, lihat URL dan key lokal dengan:
 
 ```bash
-npx supabase status
-npx supabase status -o env
+npx --no-install supabase status
 ```
 
 Untuk menghentikan stack:
 
 ```bash
-npx supabase stop
+npx --no-install supabase stop --project-id self-order-pos-with-copilot
 ```
 
-Jangan mengasumsikan port atau key lokal tanpa memeriksa output CLI dan konfigurasi `supabase/config.toml`. Default umum Supabase CLI mencakup API di `54321`, PostgreSQL di `54322`, Studio di `54323`, dan Inbucket di `54324`; nilai aktual dapat berubah jika konfigurasi proyek diubah.
+Konfigurasi proyek menggunakan API di `54321`, PostgreSQL di `54322`, Studio di `54323`, dan Mailpit di `54324`. Jika port sudah dipakai, identifikasi prosesnya sebelum menjalankan stack. Output status dapat memuat kredensial lokal; jangan salin output tersebut ke log, chat, atau commit.
 
 ## 5. Environment variables
 
@@ -71,7 +65,7 @@ MIDTRANS_IS_PRODUCTION=false
 
 Ketentuan keamanan:
 
-- Nilai di atas hanya contoh nama dan URL; ambil key aktual dari `supabase status -o env`.
+- Nilai di atas hanya contoh nama dan URL; gunakan key dari status stack lokal. Untuk `SUPABASE_SERVICE_ROLE_KEY`, gunakan key lokal berhak akses server, bukan key public.
 - Service-role/secret key hanya boleh digunakan di server dan tidak boleh memiliki prefix `NEXT_PUBLIC_`.
 - `RESEND_API_KEY` dan `RESEND_FROM_EMAIL` hanya digunakan server-side untuk integrasi email struk.
 - `MIDTRANS_SERVER_KEY` dan `MIDTRANS_SIGNATURE_SECRET_KEY` hanya digunakan server-side. Gunakan Server Key Sandbox untuk panggilan API Midtrans dan Signature Secret Key Sandbox untuk verifikasi notifikasi; `MIDTRANS_IS_PRODUCTION` tetap `false`.
@@ -79,33 +73,37 @@ Ketentuan keamanan:
 - Jangan commit `.env.local`, key, token, atau secret ke Git.
 - Jangan pernah menggunakan credential production untuk pengembangan lokal.
 
+Gunakan `getPublicEnv()` dari `src/lib/env.ts` untuk konfigurasi publik. Gunakan
+`getServerEnv()` dari `src/lib/env.server.ts` hanya di kode server. Validasi
+dilakukan saat helper dipanggil; pesan kesalahan menyebut nama variabel yang
+invalid, bukan nilainya. Konfigurasi Midtrans dan Resend tetap opsional pada
+fase ini.
+
 ## 6. Database migrations and seed data
 
 Buat migration baru:
 
 ```bash
-npx supabase migration new <migration_name>
+npx --no-install supabase migration new <migration_name>
 ```
 
 Simpan perubahan schema sebagai SQL migration di `supabase/migrations/`. Jangan mengandalkan perubahan manual di Studio sebagai satu-satunya catatan perubahan database.
 
-Untuk membangun ulang local database dari migration dan seed yang dikonfigurasi:
+Pada stack lokal yang sudah berjalan, lihat migration yang tertunda, terapkan, lalu konfirmasi statusnya:
 
 ```bash
-npx supabase db reset
+npx --no-install supabase migration list
+npx --no-install supabase migration up
+npx --no-install supabase migration list
 ```
 
-Untuk menerapkan migration yang belum diterapkan pada local database, gunakan perintah CLI yang sesuai dengan versi Supabase CLI proyek, misalnya:
+CLI versi yang dipasang menargetkan database lokal secara default untuk kedua perintah ini. Jangan tambahkan `--remote` ke alur lokal, dan jangan gunakan `db reset` untuk menerapkan migration yang tertunda. Migration yang sudah diterapkan harus tetap tidak berubah; buat migration baru untuk perbaikan. PostgreSQL lokal menggunakan versi mayor 17; verifikasi kesesuaian versi mayor dengan target hosted sebelum deployment.
 
-```bash
-npx supabase migration up
-```
-
-Seed data lokal dikelola melalui konfigurasi seed Supabase (umumnya `supabase/seed.sql`). Seed harus aman dijalankan ulang dan tidak boleh berisi data pribadi atau credential production.
+Belum ada migration domain atau seed pada tahap ini. Saat seed diperlukan, aktifkan melalui konfigurasi lokal dan gunakan data sintetis yang aman dijalankan ulang, tanpa data pribadi atau kredensial production.
 
 ### First Admin account
 
-Public Auth signup is disabled. For the first local Admin, create a confirmed Auth user through the local Supabase Studio, then insert its profile into `public.staff_profiles` from the local SQL editor with `role = 'ADMIN'`. Use only local test identity data. Do not put passwords or service-role credentials in migrations or seed files. Subsequent Staff accounts must be provisioned by an authorized server-side Admin flow.
+Public Auth signup is disabled. After the Phase 1 migration creates `public.staff_profiles`, create a confirmed Auth user through local Supabase Studio and insert its profile with `role = 'ADMIN'` through the local SQL editor. Use only a local test identity. Do not put passwords or service-role credentials in migrations or seed files. Subsequent Staff accounts must be provisioned by an authorized server-side Admin flow.
 
 ## 7. Run the application
 
@@ -135,6 +133,13 @@ npm run format:check
 
 Script `prebuild` menjalankan pemeriksaan format sebelum `npm run build`. Vercel harus menggunakan `npm run build` sebagai Build Command agar pemeriksaan ini berjalan.
 
+Jalankan `npm run lint`, `npm run typecheck`, `npm run test:run`, dan
+`npm run build` sebelum menyiapkan commit. Untuk log terstruktur, gunakan nama
+event tetap dan ID korelasi yang dibuat server bila tersedia. Jangan masukkan
+nilai environment, token, exception mentah, atau payload provider ke nama
+event maupun ID. Gunakan kode stabil dan pesan yang aman untuk pengguna saat
+membuat error envelope.
+
 ## 9. Local, staging, and production separation
 
 | Environment | Application | Supabase | Purpose |
@@ -143,16 +148,16 @@ Script `prebuild` menjalankan pemeriksaan format sebelum `npm run build`. Vercel
 | Staging | Staging deployment | Separate staging Supabase project | Integration/UAT before release |
 | Production | Vercel | Hosted production Supabase project | Live restaurant operations |
 
-Local and staging must not share production credentials or production data. Production schema changes must be applied through reviewed migrations and a controlled release process.
+Local and staging must not share production credentials or production data. Keep hosted application variables in the corresponding Vercel environment: staging uses only staging Supabase credentials; production uses only production credentials. Confirm the hosted project identity before applying reviewed migrations. Do not link or apply migrations to a hosted project as part of local development. Follow the [release runbook](RELEASE_RUNBOOK.md) for staging verification and separately authorized production releases.
 
 ## 10. Troubleshooting checklist
 
 - Docker Desktop is running and has enough allocated resources.
-- `npx supabase status` reports the expected services.
-- Ports configured in `supabase/config.toml` are not occupied by another process.
+- `npx --no-install supabase status` reports the expected services.
+- Ports configured in `supabase/config.jsonc` are not occupied by another process.
 - `.env.local` points to local Supabase, not production.
-- The local database has been reset/applied after migration changes.
-- If the stack is unhealthy, inspect `npx supabase status` and Docker container logs before deleting volumes or resetting data.
+- `npx --no-install supabase migration list` shows the expected local migration history.
+- If the stack is unhealthy, inspect local service status and Docker container logs without sharing credentials. Do not delete volumes or reset data to troubleshoot a startup failure.
 
 ## 11. Non-goals and boundaries
 

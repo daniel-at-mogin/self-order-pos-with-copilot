@@ -4,7 +4,7 @@ Saya ingin mengimplementasikan fase berikut:
 
 **Phase:** `0`
 **Name:** `Foundation`
-**Execution Task:** `Initialize Next.js App Router + TypeScript + Tailwind + shadcn/ui.`
+**Execution Task:** `Add lint, typecheck, test runner, env validation, logging, error envelope.`
 
 Ikuti seluruh instruksi dalam `AGENTS.md`, `AI_INSTRUCTIONS.md`, `IMPLEMENTATION_PLAN.md`, dan dokumentasi proyek yang relevan.
 
