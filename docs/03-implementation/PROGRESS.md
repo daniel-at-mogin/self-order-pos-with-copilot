@@ -5,11 +5,11 @@
 
 ## 1. Overall status
 
-- **Current phase:** Phase 0 — Foundation
-- **Current task:** Add lint, typecheck, test runner, env validation, logging, and error envelope
+- **Current phase:** Phase 1 — Auth, roles, and shell
+- **Current task:** Supabase Auth login/logout/reset — completed by EXEC-010 (`2a8c1bf`, local, not pushed)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T11:00:27.109+07:00 (EXEC-009 re-verification of EXEC-008)
-- **Next action:** Separately review the Phase 0 Supabase client boundaries when authorized.
+- **Last updated:** 2026-12-22T11:22:57.292+07:00 (EXEC-010)
+- **Next action:** With approval, push `phase-1-auth`; then plan the Phase 1 "Staff profile and roles ADMIN/STAFF" task.
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -18,8 +18,8 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 
 | Phase | Scope | Status | Completed at (Asia/Jakarta) | Notes / blocker |
 |---|---|---|---|---|
-| 0 | Foundation | IN PROGRESS | — | Next.js scaffold, Supabase environment/migration workflow, and tooling/shared helpers verified; Supabase client boundaries remain a separate task. |
-| 1 | Auth, roles, and shell | NOT STARTED | — | — |
+| 0 | Foundation | IN PROGRESS | — | All listed Phase 0 tasks verified (Supabase clients item verified by EXEC-010); the planning item is still `[~]`, so the phase stays open pending user confirmation. |
+| 1 | Auth, roles, and shell | IN PROGRESS | — | Auth login/logout/reset implemented and verified (EXEC-010); roles, RLS, layouts, and Admin seeding remain. |
 | 2 | Restaurant settings, tables, sessions | NOT STARTED | — | — |
 | 3 | Catalog and customer flow | NOT STARTED | — | — |
 | 4 | Voucher and order creation | NOT STARTED | — | — |
@@ -42,6 +42,15 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 - [x] Review and propose the tooling, environment validation, logging, and error envelope plan. — EXEC-007; approval recorded by EXEC-008 at 2026-12-22T10:54:54.9516105+07:00.
 - [x] Verify configured lint, typecheck, and test runner. — EXEC-008; verified 2026-12-22T10:57:05.5273071+07:00. Existing npm scripts and ESLint, TypeScript, and Vitest configs.
 - [x] Verify environment validation, safe logging, and the existing error envelope against the API requirements. — EXEC-008; verified 2026-12-22T10:57:05.5273071+07:00. Scope: `src/lib/env*.ts`, `src/lib/logging/logger.ts`, `src/lib/http/error-envelope.ts`, and their tests.
+- [x] Create server/client Supabase clients; protect the service role key. — EXEC-010; verified 2026-12-22T11:21:32.074+07:00. `src/lib/supabase/browser.ts` uses only `getPublicEnv()`; `src/lib/supabase/server.ts` uses request cookies; `src/lib/env.server.ts` (`import "server-only"`) is the only service-role holder and is imported only by tests. The server client is now used by auth server actions, the callback route, and `server-only` session helpers.
+
+### Phase 1 — Auth, roles, and shell
+
+- [x] Supabase Auth login/logout/reset. — EXEC-010; verified 2026-12-22T11:21:32.074+07:00. Scope: `src/app/(auth)/`, `src/app/auth/callback/`, `src/app/account/`, `src/lib/auth/`, `src/proxy.ts`, `src/components/ui/{input,label}.tsx`, `supabase/config.jsonc`, auth tests, `LOCAL_DEVELOPMENT.md`. Commit `2a8c1bf`.
+- [ ] Staff profile and roles ADMIN/STAFF.
+- [ ] Server-side authorization and RLS baseline.
+- [ ] Admin/Staff layouts and navigation.
+- [ ] Seed first Admin securely.
 
 ## 4. Prompt execution log
 
@@ -308,6 +317,55 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Result:** EXEC-008 claims confirmed with retained evidence; EXEC-008 checklist items remain valid.
 - **Blockers / risks:** None. With user approval, this entry was committed as `8dcd8f9 docs: record EXEC-009 tooling re-verification` and `phase-0-foundation` (including `205d144`, `c38c6e8`) was pushed to `origin`. This post-push note is the only uncommitted tracker change.
 - **Next action:** With approval, review the remaining Phase 0 Supabase browser/server client task.
+
+### EXEC-010 — Supabase Auth login/logout/reset
+
+- **Start:** 2026-12-22T11:06:23.002+07:00
+- **End:** 2026-12-22T11:22:57.292+07:00
+- **Phase / task:** Phase 1 — Auth, roles, and shell / Supabase Auth login/logout/reset
+- **Objective:** Pre-implementation review and plan for email/password login, current-device logout, and Supabase email password reset. Implementation only after approval.
+- **Status:** COMPLETED (plan approved 2026-12-22T11:08:21.755+07:00; implementation verified; user approved local commits without push)
+- **Commits:** `2a8c1bf feat: implement Supabase Auth login, logout, and password reset` (local, `phase-1-auth`, not pushed); this tracker update is committed separately as `docs: record EXEC-010 auth implementation progress`.
+- **Approved decisions:** Post-login placeholder protected page (role landing deferred to roles task); PKCE code-exchange reset link (same-browser limitation documented); local `sessions.timebox` = `168h`; formally verify the Phase 0 Supabase clients item in this execution. Working branch `phase-1-auth` created from `487c1da`.
+- **Initial Git branch / commit:** `master` / `487c1da` (merge of PR #1 `phase-0-foundation`); in sync with `origin/master`.
+- **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user; preserve and do not commit.
+- **Relevant checklist:** Phase 1 item "Supabase Auth login/logout/reset". Note: Phase 0 item "Create server/client Supabase clients; protect service role key" has no checklist entry or formal verification yet.
+
+#### Implementation summary
+
+- Email/password login (`login` server action) with Zod validation, one generic credential error ("Email atau password salah."), a separate 429 rate-limit message, and a safe same-origin `next` redirect (`safeNextPath`). Failures log the fixed event `auth_login_failed` without email or password.
+- Current-device logout (`signOut({ scope: "local" })`).
+- Password reset: a non-disclosing request (`resetPasswordForEmail`, same response whether or not the email exists), a PKCE callback (`/auth/callback` → `exchangeCodeForSession`), and new-password entry (policy min 8 / max 72 with letters and digits, confirmation match, `same_password` handling).
+- `src/proxy.ts` refreshes the session with `getClaims()` and optimistically redirects signed-out users from `/account` to `/login?next=...`. Pages re-verify with `auth.getUser()` (`src/lib/auth/session.ts`).
+- Temporary protected `/account` page (approved placeholder until role-based landing).
+- `supabase/config.jsonc`: callback redirect allow-list for `127.0.0.1`/`localhost:3000`, plus `sessions.timebox = "168h"`.
+- **Database / migrations:** None.
+- **Fixes found during the browser smoke test (before the final checks):**
+  1. `/account` raised Next's `Date.now()` prerender error (supabase-js reads the clock after `cookies()` resolves under Partial Prefetching). Fixed with `await io()` in `getAuthenticatedUser`.
+  2. The callback redirect, built from `request.url`, normalized `127.0.0.1` to `localhost`, so the browser lost the new session cookie and saw "invalid link". It now uses a relative `Location`.
+  3. Fixed form `id`s collided because Next keeps visited routes mounted (the label resolved to "Password Password baru"). `FormField` now uses `useId()`.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npm run test:run` | `2026-12-22T11:19:34.327+07:00` | `2026-12-22T11:19:42.256+07:00` | PASS | 7 files, 48 tests (3 new auth files: validation/redirect, server actions, proxy and callback). |
+| Integration Test | `node <session>/files/exec010/auth-integration.mjs` against local Docker Supabase (`npx --no-install supabase start`) | `2026-12-22T11:14:30.323+07:00` | `2026-12-22T11:14:35.613+07:00` | PASS | 9/9: signup disabled, weak password rejected, identical `invalid_credentials` for wrong password and unknown email, valid sign-in, local sign-out, reset email delivered to Mailpit with the allow-listed callback `redirect_to`. Temporary user deleted. Scratch script kept outside the repository; it covers Supabase Auth behavior and config, not app code changed afterwards. |
+| Browser smoke (manual E2E) | `next dev` via `<session>/files/exec010/dev-launcher.mjs` (public local env injected in-process; no `.env` file) + Playwright | `2026-12-22T11:15:22+07:00` | `2026-12-22T11:18:37+07:00` | PASS after fixes | Signed-out `/account` redirect, wrong password, login, reload, logout, reset request, PKCE link → reset form, `same_password`, new password → `/account`, login with new password, and an invalid code → invalid-link notice. The 3 fixes above were found here; reset and login were re-run after the fixes. Temporary user deleted. |
+| Full Test | `npm run test:run` | `2026-12-22T11:19:34.327+07:00` | `2026-12-22T11:19:42.256+07:00` | PASS | Same invocation runs the full configured suite. |
+| Lint | `npm run lint` | `2026-12-22T11:19:42.271+07:00` | `2026-12-22T11:19:57.541+07:00` | PASS | Exit 0. |
+| Typecheck | `npm run typecheck` | `2026-12-22T11:19:57.546+07:00` | `2026-12-22T11:20:01.122+07:00` | PASS | Exit 0. Earlier, stale `.next` route types referencing the deleted EXEC-009 probe were regenerated with `npx --no-install next typegen`. |
+| Build (attempt 1) | `npm run build` | `2026-12-22T11:20:01.130+07:00` | `2026-12-22T11:20:02.881+07:00` | FAIL | Prebuild `format:check` flagged 20 unchanged files: the agent's `git checkout` restore re-created them with CRLF (`core.autocrlf=true`). Fixed with `npm run format`; the blob hashes equal HEAD (no content change). |
+| Build (retry) | `npm run build` | `2026-12-22T11:20:38.505+07:00` | `2026-12-22T11:20:53.631+07:00` | PASS | `/account`, `/login`, `/forgot-password`, `/reset-password` partially prerendered; `/auth/callback` dynamic; proxy registered. |
+| Migration verification | N/A | — | — | NOT APPLICABLE | No schema, seed, or migration changes. |
+
+- **Evidence:** Logs in the agent session folder `files/exec010/` (`test.log`, `lint.log`, `typecheck.log`, `build-attempt1-fail.log`, `build.log`, `integration.log`, `checks-summary.txt`), outside the repository.
+- **Security review:** No service-role key in client or app code (auth uses the anon key and user cookies only); no `.env*` file read or created; redirect targets restricted to same-origin paths; reset response non-disclosing; logs exclude email and password; proxy redirects use `Cache-Control: private, no-store`; local Supabase stopped afterwards (`supabase stop`, data kept).
+- **Changed files:** `src/app/(auth)/{actions.ts,layout.tsx,form-field.tsx}`, `src/app/(auth)/login/{page,login-form}.tsx`, `src/app/(auth)/forgot-password/{page,forgot-password-form}.tsx`, `src/app/(auth)/reset-password/{page,reset-password-form}.tsx`, `src/app/auth/callback/route.ts`, `src/app/account/page.tsx`, `src/lib/auth/{schemas,redirect,action-state,session,proxy-session}.ts`, `src/proxy.ts`, `src/components/ui/{input,label}.tsx`, `src/tests/auth-{validation,actions,proxy-callback}.test.ts`, `supabase/config.jsonc`, `docs/01-architecture/LOCAL_DEVELOPMENT.md`, `docs/03-implementation/PROGRESS.md`.
+- **Not included:** `docs/TEMPLATE_PROMPT.md` (user change). `AGENTS.md` gained a `nextjs-agent-upgrade` block auto-written by `next dev`; per the user's decision it is left uncommitted.
+- **Known limitations:** The PKCE reset link only works in the requesting browser (approved). Hosted session time-boxing must be configured in the Supabase dashboard. Login/logout audit events are Phase 7. Role-based landing replaces `/account` in a later Phase 1 task.
+- **Result:** Implementation and verification complete; committed locally as `2a8c1bf` (not pushed).
+- **Next action:** With approval, push `phase-1-auth` and/or plan the Phase 1 task "Staff profile and roles ADMIN/STAFF".
 
 <!--
 Copy this template for each subsequent execution:
