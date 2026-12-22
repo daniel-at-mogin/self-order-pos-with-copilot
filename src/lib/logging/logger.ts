@@ -1,13 +1,20 @@
-type LogContext = Record<string, unknown>;
+type LogLevel = "info" | "warn" | "error";
+type LogContext = { requestId?: string };
+
+function log(level: LogLevel, event: string, context?: LogContext) {
+  console[level](
+    JSON.stringify({ level, event, requestId: context?.requestId }),
+  );
+}
 
 export const logger = {
-  info(message: string, context: LogContext = {}) {
-    console.info(message, context);
+  info(event: string, context?: LogContext) {
+    log("info", event, context);
   },
-  warn(message: string, context: LogContext = {}) {
-    console.warn(message, context);
+  warn(event: string, context?: LogContext) {
+    log("warn", event, context);
   },
-  error(message: string, context: LogContext = {}) {
-    console.error(message, context);
+  error(event: string, context?: LogContext) {
+    log("error", event, context);
   },
 };

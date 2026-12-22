@@ -5,22 +5,16 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
 });
 
-const serverEnvSchema = publicEnvSchema.extend({
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  RESEND_API_KEY: z.string().min(1).optional(),
-  RESEND_FROM_EMAIL: z.email().optional(),
-  MIDTRANS_SERVER_KEY: z.string().min(1).optional(),
-  MIDTRANS_SIGNATURE_SECRET_KEY: z.string().min(1).optional(),
-  MIDTRANS_IS_PRODUCTION: z.enum(["true", "false"]).optional(),
-});
-
 export function getPublicEnv() {
-  return publicEnvSchema.parse({
+  const result = publicEnvSchema.safeParse({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   });
-}
 
-export function getServerEnv() {
-  return serverEnvSchema.parse(process.env);
+  if (!result.success) {
+    const invalidFields = result.error.issues.map((issue) => issue.path[0]);
+    throw new Error(`Invalid public environment: ${invalidFields.join(", ")}`);
+  }
+
+  return result.data;
 }

@@ -73,6 +73,12 @@ Ketentuan keamanan:
 - Jangan commit `.env.local`, key, token, atau secret ke Git.
 - Jangan pernah menggunakan credential production untuk pengembangan lokal.
 
+Gunakan `getPublicEnv()` dari `src/lib/env.ts` untuk konfigurasi publik. Gunakan
+`getServerEnv()` dari `src/lib/env.server.ts` hanya di kode server. Validasi
+dilakukan saat helper dipanggil; pesan kesalahan menyebut nama variabel yang
+invalid, bukan nilainya. Konfigurasi Midtrans dan Resend tetap opsional pada
+fase ini.
+
 ## 6. Database migrations and seed data
 
 Buat migration baru:
@@ -126,6 +132,13 @@ npm run format:check
 ```
 
 Script `prebuild` menjalankan pemeriksaan format sebelum `npm run build`. Vercel harus menggunakan `npm run build` sebagai Build Command agar pemeriksaan ini berjalan.
+
+Jalankan `npm run lint`, `npm run typecheck`, `npm run test:run`, dan
+`npm run build` sebelum menyiapkan commit. Untuk log terstruktur, gunakan nama
+event tetap dan ID korelasi yang dibuat server bila tersedia. Jangan masukkan
+nilai environment, token, exception mentah, atau payload provider ke nama
+event maupun ID. Gunakan kode stabil dan pesan yang aman untuk pengguna saat
+membuat error envelope.
 
 ## 9. Local, staging, and production separation
 

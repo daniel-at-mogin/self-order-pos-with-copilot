@@ -8,13 +8,13 @@ export type ErrorEnvelope = {
 
 export function createErrorEnvelope(
   code: string,
-  message: string,
+  publicMessage: string,
   requestId?: string,
 ): ErrorEnvelope {
   return {
     error: {
       code,
-      message,
+      message: publicMessage,
       ...(requestId ? { requestId } : {}),
     },
   };
