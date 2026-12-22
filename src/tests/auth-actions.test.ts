@@ -9,6 +9,7 @@ const auth = {
 };
 const requestHeaders = new Headers({ origin: "http://localhost:3000" });
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth }),
 }));

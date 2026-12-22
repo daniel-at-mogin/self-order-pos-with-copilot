@@ -73,17 +73,35 @@ describe("proxy session refresh", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
-  it.each(["/login", "/forgot-password", "/accounting"])(
-    "does not redirect public path %s",
+  it.each(["/admin/orders", "/staff/profile"])(
+    "redirects signed-out users from staff area %s",
     async (path) => {
       getClaims.mockResolvedValue({ data: null });
 
       const response = await updateSession(
         new NextRequest(`http://localhost:3000${path}`),
       );
-      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("location")).toBe(
+        `http://localhost:3000/login?next=${encodeURIComponent(path)}`,
+      );
     },
   );
+
+  it.each([
+    "/login",
+    "/forgot-password",
+    "/accounting",
+    "/administrator",
+    "/staffing",
+    "/api/v1/staff/profile",
+  ])("does not redirect public path %s", async (path) => {
+    getClaims.mockResolvedValue({ data: null });
+
+    const response = await updateSession(
+      new NextRequest(`http://localhost:3000${path}`),
+    );
+    expect(response.headers.get("location")).toBeNull();
+  });
 });
 
 describe("auth callback", () => {

@@ -145,7 +145,8 @@ Gunakan script yang benar-benar tersedia di `package.json`; jangan mengasumsikan
 
 ### Staff authentication (local)
 
-- Open the app at `http://127.0.0.1:3000`, which matches `auth.site_url`. Staff sign in at `/login`; signed-out requests to protected pages such as `/account` are redirected to `/login?next=...`.
+- Open the app at `http://127.0.0.1:3000`, which matches `auth.site_url`. Staff sign in at `/login`; signed-out requests to protected pages (`/account`, `/admin/*`, `/staff/*`) are redirected to `/login?next=...`. After login, `/account` sends Admin users to `/admin` and Staff users to `/staff`.
+- Signed-in staff can request a password reset link from `/staff/profile`. It is sent to the account's own Auth email and appears in Mailpit.
 - Public signup is disabled. Create local test users through local Supabase Studio (see [First Admin account](#first-admin-account)).
 - Password reset emails are captured by local Mailpit (`http://127.0.0.1:54324`), not delivered externally. Local `auth.rate_limit.email_sent` allows 2 emails per hour.
 - Reset links use the PKCE flow through `/auth/callback`. Open the link in the same browser that requested it; other browsers get the "invalid or expired link" page. `auth.additional_redirect_urls` allow-lists the callback for `127.0.0.1` and `localhost` on port 3000.

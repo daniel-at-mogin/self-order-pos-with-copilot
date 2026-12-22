@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 1 — Auth, roles, and shell
-- **Current task:** Server-side authorization and RLS baseline — EXEC-013 (`9047fac`), corrected by EXEC-014 (guard renamed to `authorizeStaffRequest`; commit pending approval)
+- **Current task:** Admin/Staff layouts and navigation — EXEC-015 (implemented and verified; commit pending approval)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T11:46:37.804+07:00 (EXEC-014)
-- **Next action:** Approve the EXEC-014 commit; then, with approval, push `phase-1-auth` and plan "Admin/Staff layouts and navigation".
+- **Last updated:** 2026-12-22T12:02:03.031+07:00 (EXEC-015)
+- **Next action:** With approval, commit EXEC-015. Then, with approval, push `phase-1-auth` and plan "Seed first Admin securely".
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -49,7 +49,7 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 - [x] Supabase Auth login/logout/reset. — EXEC-010; verified 2026-12-22T11:21:32.074+07:00. Scope: `src/app/(auth)/`, `src/app/auth/callback/`, `src/app/account/`, `src/lib/auth/`, `src/proxy.ts`, `src/components/ui/{input,label}.tsx`, `supabase/config.jsonc`, auth tests, `LOCAL_DEVELOPMENT.md`. Commit `2a8c1bf`. Reopened by EXEC-011 (login showed a separate rate-limit message); fixed and re-verified 2026-12-22T11:25:07.742+07:00.
 - [x] Staff profile and roles ADMIN/STAFF. — EXEC-012; verified 2026-12-22T11:33:37.349+07:00. Scope: `supabase/migrations/20261222042957_staff_profiles.sql`, `supabase/tests/staff_profiles.test.sql`, `src/lib/supabase/database.types.ts`, typed `src/lib/supabase/{server,browser}.ts`, `src/lib/auth/profile.ts`, `src/components/auth/access-denied.tsx`, `src/app/account/page.tsx`, `src/tests/staff-profile.test.ts`, `LOCAL_DEVELOPMENT.md`. `GET /api/v1/staff/profile` deferred (approved) to the Staff layout/profile page task.
 - [x] Server-side authorization and RLS baseline. — EXEC-013; verified 2026-12-22T11:43:06.525+07:00. Reopened by EXEC-014 (API guard exported as `authorizeStaff` instead of the approved `authorizeStaffRequest`); renamed and re-verified 2026-12-22T11:46:25.034+07:00. Scope: `supabase/migrations/20261222044016_rls_baseline.sql`, `supabase/tests/rls_baseline.test.sql`, `src/lib/auth/authorization.ts`, `src/components/auth/forbidden.tsx`, `src/tests/authorization.test.ts`, `SECURITY.md`, `LOCAL_DEVELOPMENT.md`.
-- [ ] Admin/Staff layouts and navigation.
+- [x] Admin/Staff layouts and navigation. — EXEC-015, completed 2026-12-22T12:02:03.031+07:00 (`src/app/admin`, `src/app/staff`, `src/components/shell`, `src/lib/navigation`, `/account` role router, `GET /api/v1/staff/profile`).
 - [ ] Seed first Admin securely.
 
 ## 4. Prompt execution log
@@ -509,7 +509,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **End:** 2026-12-22T11:46:37.804+07:00
 - **Phase / task:** Phase 1 — Auth, roles, and shell / Server-side authorization and RLS baseline (correction)
 - **Objective:** The EXEC-013 approved plan specified `authorizeStaffRequest(roles)` for Route Handlers and Server Actions, but `9047fac` exported it as `authorizeStaff`. Rename the export (same signature and behavior) and update the tests and `SECURITY.md` to match the approved contract.
-- **Status:** COMPLETED (re-verified; commit pending user approval)
+- **Status:** COMPLETED (re-verified; committed with user approval as `331a88c fix: rename API guard to authorizeStaffRequest per approved plan`, local, not pushed; this hash note is uncommitted)
 - **Initial Git branch / commit:** `phase-1-auth` / `9047fac` (local, not pushed)
 - **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserve); `PROGRESS.md` holds the uncommitted EXEC-013 hash note; ~18 files differ only in line endings.
 - **Relevant checklist:** Phase 1 item "Server-side authorization and RLS baseline" (reopened as `[~]`, closed again after re-verification).
@@ -529,7 +529,107 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 
 - **Result:** The Route Handler / Server Action guard is now exported as `authorizeStaffRequest(roles)`, matching the approved EXEC-013 plan. No references to `authorizeStaff` remain in `src/` or the architecture docs.
 - **Blockers / risks:** None. No caller existed outside the tests, so the rename breaks nothing.
-- **Next action:** Get the user's approval for the EXEC-014 commit. Then, with approval, push `phase-1-auth` and plan "Admin/Staff layouts and navigation".
+- **Next action:** With approval, push `phase-1-auth`. Then, with approval, plan "Admin/Staff layouts and navigation".
+
+### EXEC-015 — Admin/Staff layouts and navigation
+
+- **Start:** 2026-12-22T11:50:31.188+07:00
+- **End:** Pending
+- **Phase / task:** Phase 1 — Auth, roles, and shell / Admin/Staff layouts and navigation
+- **Objective:** Pre-implementation review and plan for role-specific Admin and Staff shells (navigation per `USER_FLOWS.md` §2–3 and `DESIGN.md` §4–5), role-based landing after login, and page-level role guards. Implementation only after approval.
+- **Status:** IN_PROGRESS (implementation)
+- **Approved decisions (user, via plan form):**
+  - Page URLs use English slugs: `/admin`, `/admin/orders`, `/admin/transactions`, `/admin/tables`, `/admin/menus`, `/admin/menu-templates`, `/admin/vouchers`, `/admin/operating-hours`, `/admin/staff`, `/admin/audit-logs`; `/staff`, `/staff/history`, `/staff/profile`.
+  - Navigation items for modules not built yet appear disabled with a "Segera" label.
+  - `/staff/*` is open to both ADMIN and STAFF; `/admin/*` is ADMIN only.
+  - The Staff profile page and `GET /api/v1/staff/profile` are included in this task.
+- **Initial Git branch / commit:** `phase-1-auth` / `331a88c` (local, not pushed)
+- **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserve); `PROGRESS.md` holds the uncommitted EXEC-014 hash note. The earlier line-ending-only differences no longer appear.
+- **Relevant checklist:** Phase 1 item "Admin/Staff layouts and navigation".
+
+#### Implementation
+
+- **Admin shell** (`src/app/admin/layout.tsx`, `src/components/shell/role-shells.tsx`, `admin-nav.tsx`):
+  - Desktop sidebar with the USER_FLOWS §2 groups: Ringkasan, Penjualan, Data Master, Promosi, Pengaturan.
+  - On small screens, the sidebar becomes a toggle menu.
+  - Header shows the page title, the user's name and role, and "Keluar".
+  - Navigation appears only for an active ADMIN.
+- **Staff shell** (`src/app/staff/layout.tsx`, `staff-nav.tsx`):
+  - Queue-first header with the Antrean Pesanan, Riwayat Pesanan and Profil Akun tabs, using 44px touch targets.
+  - Navigation appears for an active ADMIN or STAFF.
+- **Page guards:** `RoleGate` (`src/components/auth/role-gate.tsx`) wraps every page.
+  - Signed-out users are redirected to `/login?next=...`.
+  - A missing or inactive profile sees "Akses ditolak".
+  - A wrong role sees the forbidden view, with no page data.
+  - Layouts never replace the page-level check.
+- **Placeholder pages:** `/admin` (Dashboard) and `/staff` (Antrean Pesanan). The real KPIs and queue come in Phases 7 and 6.
+- **Disabled navigation:** unbuilt modules appear disabled with a "Segera" label.
+- **Staff profile** (`/staff/profile`):
+  - Shows name, email and role; these can't be edited here.
+  - "Kirim tautan reset password" uses the Server Action `sendOwnPasswordReset`. It authorizes the user and sends the link to the session's verified Auth email; the address is never taken from client input.
+- **`GET /api/v1/staff/profile`:**
+  - Returns `{status, message, data: {id, name, email, role}}` with `Cache-Control: private, no-store`.
+  - Returns 401 without a session and 403 for an inactive profile or wrong role.
+- **`/account`:** now a role router (`src/components/auth/role-router.tsx`) that sends ADMIN to `/admin` and STAFF to `/staff`. Login and reset-password still redirect to `/account`.
+- **Proxy:** also protects `/admin/*` and `/staff/*`.
+- **Profile lookup:** `getStaffAccess` is wrapped in React `cache`, so a layout and its page share one profile lookup per request. Every new request still re-reads the profile.
+- **Refactor:** the password-reset redirect URL moved into `src/lib/auth/password-reset.ts`, shared with the forgot-password action. Behavior is unchanged.
+- **Navigation config:** `src/lib/navigation/staff-navigation.ts` holds `ROLE_HOME_PATHS`, `ROLE_LABELS`, `ADMIN_NAV`, `STAFF_NAV` and the segment-safe active-item matching.
+- **Database:** no changes, no migrations.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npx --no-install vitest run src/tests/staff-shell.test.tsx src/tests/auth-proxy-callback.test.ts src/tests/auth-actions.test.ts src/tests/authorization.test.ts src/tests/staff-profile.test.ts` | 2026-12-22T11:58:41.669+07:00 | 2026-12-22T11:58:46.424+07:00 | PASS | 5 files, 64 tests (new `staff-shell.test.tsx`: 21; proxy test +5 cases). |
+| Integration Test | `node <session>/files/exec015/runtime-smoke.mjs` against local Supabase + `next dev` (local env injected by `dev-launcher.mjs`) | 2026-12-22T12:01:15.442+07:00 | 2026-12-22T12:01:23.305+07:00 | PASS | 15/15. Covers: signed-out redirect and 401; `/account` role routing; Admin shell; disabled items; Staff forbidden on `/admin` with no Admin navigation; Admin allowed on `/staff`; profile page and API; a deactivated Staff gets 403 and "Akses ditolak". Disposable local users removed. An earlier attempt against `next start` returned 500 because `NEXT_PUBLIC_*` values are build-time inlined and the build ran without local env (environment issue, not code). |
+| Full Test (Vitest) | `npm run test:run` | 2026-12-22T11:58:46.429+07:00 | 2026-12-22T11:58:51.316+07:00 | PASS | 10 files, 91 tests. |
+| Full Test (pgTAP) | `npx --no-install supabase test db` | 2026-12-22T12:01:35.285+07:00 | 2026-12-22T12:01:39.475+07:00 | PASS | 2 files, 47 assertions (regression only; no DB changes). |
+| Lint | `npm run lint` | 2026-12-22T11:58:51.316+07:00 | 2026-12-22T11:58:57.447+07:00 | PASS | No findings. |
+| Typecheck | `npm run typecheck` | 2026-12-22T11:58:57.447+07:00 | 2026-12-22T11:59:00.747+07:00 | PASS | The first ad-hoc run failed: the generated `LayoutProps` route types were stale. `npx --no-install next typegen` regenerated them, and the logged run passed. |
+| Build | `npm run build` | 2026-12-22T11:59:00.748+07:00 | 2026-12-22T11:59:11.287+07:00 | PASS | Includes `format:check`. `/admin`, `/staff` and `/staff/profile` are partially prerendered; `/api/v1/staff/profile` is dynamic. |
+| Migration check | `npx --no-install supabase migration list --local` | 2026-12-22T12:01:39.534+07:00 | 2026-12-22T12:01:41.892+07:00 | PASS | No new migrations. |
+| E2E | — | — | — | NOT APPLICABLE | No `test:e2e` script or Playwright config in the repository yet. |
+
+- **Supabase stack:** `supabase start` 2026-12-22T11:59:37.983+07:00 → 11:59:58.429; `supabase stop` 2026-12-22T12:01:41.894+07:00 → 12:01:50.509 (data kept).
+- **Security review:**
+  - No service-role key in app code.
+  - The role is always re-read from `staff_profiles`, never from JWT claims.
+  - The reset email is taken only from the verified session.
+  - The API response omits `authUserId`.
+  - Logs carry event names only, no emails.
+- **Changed files:**
+  - New:
+    - `src/app/admin/{layout,page}.tsx`
+    - `src/app/staff/{layout,page}.tsx`
+    - `src/app/staff/profile/{page,password-reset-form}.tsx`
+    - `src/app/staff/profile/actions.ts`
+    - `src/app/api/v1/staff/profile/route.ts`
+    - `src/components/auth/{role-gate,role-router}.tsx`
+    - `src/components/shell/{admin-nav,staff-nav,nav-link,role-shells,shell-parts}.tsx`
+    - `src/lib/auth/password-reset.ts`
+    - `src/lib/navigation/staff-navigation.ts`
+    - `src/tests/staff-shell.test.tsx`
+  - Modified:
+    - `src/app/(auth)/actions.ts`
+    - `src/app/account/page.tsx`
+    - `src/lib/auth/profile.ts`
+    - `src/lib/auth/proxy-session.ts`
+    - `src/tests/auth-actions.test.ts`
+    - `src/tests/auth-proxy-callback.test.ts`
+    - `docs/01-architecture/{ARCHITECTURE,SECURITY,LOCAL_DEVELOPMENT}.md`
+    - this file
+- **Documentation:**
+  - ARCHITECTURE §3: approved page route table.
+  - SECURITY §2: page-level `RoleGate` versus layout navigation; own-email reset.
+  - LOCAL_DEVELOPMENT: protected prefixes, role landing, profile reset via Mailpit.
+- **Known issues / remaining:**
+  - Every Admin item except Dashboard, and Staff "Riwayat Pesanan", are disabled until their phases.
+  - `POST /api/v1/staff/profile/password-reset` is not added; the page uses a Server Action instead. Add the endpoint if an API client needs it.
+  - A fresh checkout needs `next typegen` (or `next build`/`next dev`) before `npm run typecheck`. This was already true for the root `LayoutProps<"/">`.
+- **End:** 2026-12-22T12:02:03.031+07:00
+- **Final status:** COMPLETED (commit pending approval)
+- **Next action:** With approval, commit. Then push `phase-1-auth` and plan "Seed first Admin securely".
 
 <!--
 Copy this template for each subsequent execution:

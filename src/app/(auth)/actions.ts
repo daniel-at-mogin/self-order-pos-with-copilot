@@ -1,9 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { AuthActionState } from "@/lib/auth/action-state";
 import { RESET_REQUESTED_MESSAGE } from "@/lib/auth/action-state";
+import { passwordResetRedirectUrl } from "@/lib/auth/password-reset";
 import { safeNextPath } from "@/lib/auth/redirect";
 import {
   forgotPasswordSchema,
@@ -72,15 +72,10 @@ export async function requestPasswordReset(
     };
   }
 
-  const requestHeaders = await headers();
-  const origin =
-    requestHeaders.get("origin") ??
-    `${requestHeaders.get("x-forwarded-proto") ?? "http"}://${requestHeaders.get("host")}`;
-
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.resetPasswordForEmail(
     parsed.data.email,
-    { redirectTo: `${origin}/auth/callback?next=/reset-password` },
+    { redirectTo: await passwordResetRedirectUrl() },
   );
 
   // Responses never reveal whether the email belongs to an account.

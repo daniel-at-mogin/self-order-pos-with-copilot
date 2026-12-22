@@ -1,6 +1,7 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { logger } from "@/lib/logging/logger";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -23,10 +24,12 @@ export type StaffAccess =
   | { status: "active"; profile: StaffProfile };
 
 /**
- * Resolves the signed-in user's staff profile on every call so a deactivated
- * account loses access immediately, regardless of existing JWT claims.
+ * Resolves the signed-in user's staff profile on every request so a
+ * deactivated account loses access immediately, regardless of existing JWT
+ * claims. Memoized per server request so a layout and its page share one
+ * lookup.
  */
-export async function getStaffAccess(): Promise<StaffAccess> {
+export const getStaffAccess = cache(async (): Promise<StaffAccess> => {
   const user = await getAuthenticatedUser();
   if (!user) return { status: "unauthenticated" };
 
@@ -58,7 +61,7 @@ export async function getStaffAccess(): Promise<StaffAccess> {
       isActive: data.is_active,
     },
   };
-}
+});
 
 export async function requireStaffAccess(
   nextPath: string,
