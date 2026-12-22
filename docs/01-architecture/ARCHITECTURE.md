@@ -29,11 +29,12 @@ src/
   app/
     (customer)/order/[tableCode]/...
     (auth)/login/...
-    (admin)/dashboard/...
-    (staff)/queue/...
+    admin/...            # Admin area, ADMIN only
+    staff/...            # Staff area, ADMIN and STAFF
+    account/             # post-login role router
     api/v1/...
   components/
-    customer/ admin/ staff/ shared/
+    customer/ admin/ staff/ shared/ shell/ auth/
   lib/
     supabase/client.ts
     supabase/server.ts
@@ -55,6 +56,23 @@ supabase/
   migrations/
   seed.sql
 ```
+
+### Page routes (approved EXEC-015)
+
+Staff-facing page URLs use English slugs. Navigation labels stay in Bahasa Indonesia.
+
+| Area | Path | Navigation label | Allowed roles |
+|---|---|---|---|
+| Post-login | `/account` | — (redirects to the role's home) | Active ADMIN, STAFF |
+| Admin | `/admin` | Dashboard | ADMIN |
+| Admin | `/admin/orders`, `/admin/transactions` | Pesanan, Transaksi | ADMIN |
+| Admin | `/admin/tables`, `/admin/menus`, `/admin/menu-templates` | Meja, Kategori & Menu, Template Menu | ADMIN |
+| Admin | `/admin/vouchers` | Voucher | ADMIN |
+| Admin | `/admin/operating-hours`, `/admin/staff`, `/admin/audit-logs` | Jam Operasional, Staf, Audit Log | ADMIN |
+| Staff | `/staff` | Antrean Pesanan | ADMIN, STAFF |
+| Staff | `/staff/history`, `/staff/profile` | Riwayat Pesanan, Profil Akun | ADMIN, STAFF |
+
+Navigation is configured in `src/lib/navigation/staff-navigation.ts`. Items for modules not built yet are shown disabled with the label "Segera" until their phase ships.
 
 ## 4. Domain modules
 

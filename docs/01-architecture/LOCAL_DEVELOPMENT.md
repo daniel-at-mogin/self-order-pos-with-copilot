@@ -99,11 +99,37 @@ npx --no-install supabase migration list
 
 CLI versi yang dipasang menargetkan database lokal secara default untuk kedua perintah ini. Jangan tambahkan `--remote` ke alur lokal, dan jangan gunakan `db reset` untuk menerapkan migration yang tertunda. Migration yang sudah diterapkan harus tetap tidak berubah; buat migration baru untuk perbaikan. PostgreSQL lokal menggunakan versi mayor 17; verifikasi kesesuaian versi mayor dengan target hosted sebelum deployment.
 
-Belum ada migration domain atau seed pada tahap ini. Saat seed diperlukan, aktifkan melalui konfigurasi lokal dan gunakan data sintetis yang aman dijalankan ulang, tanpa data pribadi atau kredensial production.
+Belum ada seed pada tahap ini. Saat seed diperlukan, aktifkan melalui konfigurasi lokal dan gunakan data sintetis yang aman dijalankan ulang, tanpa data pribadi atau kredensial production.
+
+Database tests (pgTAP) live in `supabase/tests/`. With the local stack running and migrations applied, run them against the local database:
+
+```bash
+npx --no-install supabase test db
+```
+
+New tables and functions in `public` get no automatic `anon`/`authenticated` grants (RLS baseline migration). In each new migration, enable RLS, write policies (use `private.is_active_staff()` / `private.is_active_admin()` for Staff/Admin access), and add explicit `grant` statements; otherwise client queries fail with `permission denied`.
+
+After a schema migration, regenerate the typed client definitions:
+
+```bash
+npx --no-install supabase gen types typescript --local > src/lib/supabase/database.types.ts
+npm run format
+```
 
 ### First Admin account
 
-Public Auth signup is disabled. After the Phase 1 migration creates `public.staff_profiles`, create a confirmed Auth user through local Supabase Studio and insert its profile with `role = 'ADMIN'` through the local SQL editor. Use only a local test identity. Do not put passwords or service-role credentials in migrations or seed files. Subsequent Staff accounts must be provisioned by an authorized server-side Admin flow.
+Public Auth signup is disabled. The first Admin is created with the one-time database function `private.bootstrap_first_admin(email, name)` (migration `bootstrap_first_admin`). It never creates Auth users or handles passwords. Do not put passwords or service-role credentials in migrations, seed files, or scripts.
+
+1. In local Supabase Studio (`http://127.0.0.1:54323`) open **Authentication → Users → Invite user** and invite a local test email. Open the invitation in Mailpit (`http://127.0.0.1:54324`) and set the password through the link.
+2. In the Studio SQL editor run:
+
+   ```sql
+   select private.bootstrap_first_admin('<local-test-admin-email>', 'Local Admin');
+   ```
+
+The function normalizes the email (`lower(btrim(...))`), trims the name, links the matching `auth.users` row, and returns the new profile id. It fails when the name or email is blank, when no Auth user has that email, when that user already has a profile, or when **any** ADMIN profile already exists (active or inactive). Once the first Admin exists the bootstrap is permanently disabled; subsequent Staff/Admin accounts must be provisioned by the authorized server-side Admin flow. Only `postgres` (SQL editor) and `service_role` can execute it; it is not exposed through the Data API to `anon` or `authenticated`.
+
+A signed-in user without a profile, or whose profile has `is_active = false`, sees an "Akses ditolak" page on protected pages. Browser sessions can only read their own profile; they cannot insert, update, or delete profiles.
 
 ## 7. Run the application
 
@@ -116,6 +142,15 @@ npm run dev
 ```
 
 Gunakan script yang benar-benar tersedia di `package.json`; jangan mengasumsikan nama script jika belum didefinisikan.
+
+### Staff authentication (local)
+
+- Open the app at `http://127.0.0.1:3000`, which matches `auth.site_url`. Staff sign in at `/login`; signed-out requests to protected pages (`/account`, `/admin/*`, `/staff/*`) are redirected to `/login?next=...`. After login, `/account` sends Admin users to `/admin` and Staff users to `/staff`.
+- Signed-in staff can request a password reset link from `/staff/profile`. It is sent to the account's own Auth email and appears in Mailpit.
+- Public signup is disabled. Create local test users through local Supabase Studio (see [First Admin account](#first-admin-account)).
+- Password reset emails are captured by local Mailpit (`http://127.0.0.1:54324`), not delivered externally. Local `auth.rate_limit.email_sent` allows 2 emails per hour.
+- Reset links use the PKCE flow through `/auth/callback`. Open the link in the same browser that requested it; other browsers get the "invalid or expired link" page. `auth.additional_redirect_urls` allow-lists the callback for `127.0.0.1` and `localhost` on port 3000.
+- `auth.sessions.timebox` is `168h` (7 days) locally. Hosted projects must configure the same session limit in the Supabase dashboard; time-boxed sessions require a paid plan.
 
 ## 8. Code formatting
 

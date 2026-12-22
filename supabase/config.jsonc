@@ -190,7 +190,10 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": [],
+    "additional_redirect_urls": [
+      "http://127.0.0.1:3000/auth/callback**",
+      "http://localhost:3000/auth/callback**"
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -328,12 +331,13 @@
     },
 
     // Configure logged in session timeouts.
-    // "sessions": {
-    //   // Force log out after the specified duration.
-    //   "timebox": "24h",
-    //   // Force log out if the user has been inactive longer than the specified duration.
-    //   "inactivity_timeout": "8h"
-    // },
+    // SECURITY.md: sessions last 7 days. Hosted projects configure this in the dashboard.
+    "sessions": {
+      // Force log out after the specified duration.
+      "timebox": "168h"
+      // Force log out if the user has been inactive longer than the specified duration.
+      // "inactivity_timeout": "8h"
+    },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {

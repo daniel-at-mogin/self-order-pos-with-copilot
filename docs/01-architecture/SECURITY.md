@@ -6,6 +6,7 @@
 - Exactly two application roles: `ADMIN`, `STAFF`.
 - Admin creates Staff accounts. Passwords are never stored/displayed by application tables; use Supabase Auth secure admin APIs/server-side.
 - Staff accounts are created with Supabase Auth email invitations; the invited user sets their own password. Invitation and profile changes are audited without storing credentials or invite tokens.
+- The first Admin is bootstrapped once: an operator invites the Auth user, then runs `private.bootstrap_first_admin(email, name)` from the SQL editor. Only `postgres`/`service_role` can execute it, and it refuses to run when any ADMIN profile exists.
 - Password policy: minimum 8 characters, letters and numbers; no symbol requirement.
 - Forgot/reset password through Supabase Auth email flow.
 - Session duration target: 7 days. Logout ends current device session. Multiple simultaneous devices allowed.
@@ -19,6 +20,10 @@
 - Admin-only analytics and management routes.
 - RLS enabled on Supabase tables. Do not rely on hidden UI as access control.
 - Service role key only on server; never expose to browser.
+- Server guards live in `src/lib/auth/authorization.ts`. Pages call `requireRole(...)` through `RoleGate` (`src/components/auth/role-gate.tsx`): signed-out users are redirected to `/login`, a missing or inactive profile renders "Akses ditolak", and a role mismatch renders a forbidden view with no page data. Layouts do not re-render on client navigation, so the Admin/Staff layouts (`src/components/shell/role-shells.tsx`) only decide whether to show navigation; they never replace the page-level check. Route Handlers and Server Actions call `authorizeStaffRequest(...)`, which returns `401 UNAUTHENTICATED` without a session and `403 FORBIDDEN` for an inactive profile or a wrong role. Both re-read the active profile from the database on every request; `getStaffAccess` is memoized only within a single server render.
+- The Staff profile password reset sends the link only to the verified Auth email of the current session. The address is never read from client input.
+- RLS policies use `private.current_staff_role()`, `private.is_active_staff()`, and `private.is_active_admin()`. These `SECURITY DEFINER` helpers pin an empty `search_path`, read only the caller's active `staff_profiles` row, ignore JWT role claims, and are executable by `authenticated` only. The `private` schema is not exposed through the Data API.
+- Deny by default: tables, sequences, and functions that migrations create in `public` get no automatic grants for `anon` or `authenticated`, and new functions are not executable by `PUBLIC`. Every migration must enable RLS, add explicit policies, and grant only the privileges it needs. `supabase/tests/rls_baseline.test.sql` fails if any `public` table lacks RLS.
 
 ## 3. Customer order access
 
