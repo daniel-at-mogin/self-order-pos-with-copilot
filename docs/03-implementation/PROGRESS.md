@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 0 — Foundation
-- **Current task:** Inspect repository and prepare the Phase 0 foundation plan
+- **Current task:** Configure Supabase environments and the migration workflow
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T10:35:56+07:00
-- **Next action:** Continue Phase 0 by configuring the local/development/production Supabase environment and migration workflow.
+- **Last updated:** 2026-12-22T10:47:26.8941591+07:00
+- **Next action:** Review the remaining Phase 0 environment validation, logging/error envelope, and Supabase client boundaries in a separately approved execution.
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -18,7 +18,7 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 
 | Phase | Scope | Status | Completed at (Asia/Jakarta) | Notes / blocker |
 |---|---|---|---|---|
-| 0 | Foundation | IN PROGRESS | — | Next.js foundation slice completed; remaining Phase 0 setup and tooling are still in scope. |
+| 0 | Foundation | IN PROGRESS | — | Next.js scaffold and Supabase environment/migration workflow verified; remaining Phase 0 tooling and client boundaries still need review. |
 | 1 | Auth, roles, and shell | NOT STARTED | — | — |
 | 2 | Restaurant settings, tables, sessions | NOT STARTED | — | — |
 | 3 | Catalog and customer flow | NOT STARTED | — | — |
@@ -37,6 +37,8 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 - [x] Inspect repository structure, package manager, existing conventions, and current implementation.
 - [~] Propose the foundation implementation plan for review.
 - [x] After approval, implement the agreed foundation slice(s). — EXEC-003
+- [x] Review and propose the Supabase environment and migration workflow. — EXEC-005; approved before implementation.
+- [x] Configure and verify the Supabase environment and migration workflow. — EXEC-005; verified 2026-12-22T10:47:12.0919132+07:00. Scope: `supabase/`, npm manifests, and local development docs.
 
 ## 4. Prompt execution log
 
@@ -150,6 +152,33 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Result:** Created and pushed the Phase 0 base branch with the foundation implementation.
 - **Blockers / risks:** The pre-existing `docs/TEMPLATE_PROMPT.md` edit was intentionally left uncommitted because it is outside this foundation commit.
 - **Next action:** Continue Phase 0 by configuring the local/development/production Supabase environment and migration workflow.
+
+### EXEC-005 — Supabase environment and migration workflow
+
+- **Start:** 2026-12-22T10:38:44.517+07:00
+- **End:** 2026-12-22T10:47:26.8941591+07:00
+- **Phase / task:** Phase 0 — Foundation / Configure Supabase local/dev/prod environments and migration workflow
+- **Objective:** Continue EXEC-004 by reviewing, proposing, and, once approved, implementing the Supabase workflow without accessing hosted environments.
+- **Status:** COMPLETED
+- **Initial Git branch / commit:** `phase-0-foundation` / `6689bbb`
+- **Implementation commit:** `8dc6b03 feat: configure local Supabase infrastructure`
+- **Changed files:** `package.json`, `package-lock.json`, `supabase/config.jsonc`, `supabase/.gitignore`, `supabase/README.md`, `README.md`, `docs/01-architecture/LOCAL_DEVELOPMENT.md`, `docs/03-implementation/PROGRESS.md`
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npm run test:run` | `2026-12-22T10:41:46.5136525+07:00` | `2026-12-22T10:42:08.3231213+07:00` | PASS | One test passed. |
+| Full Test | `npm run test:run` | `2026-12-22T10:41:46.5136525+07:00` | `2026-12-22T10:42:08.3231213+07:00` | PASS | Same invocation covered the full configured suite. |
+| Lint | `npm run lint` | `2026-12-22T10:42:08.3309323+07:00` | `2026-12-22T10:42:21.8764446+07:00` | PASS | ESLint. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:42:21.8773733+07:00` | `2026-12-22T10:42:27.6809146+07:00` | PASS | TypeScript. |
+| Build | `npm run build` | `2026-12-22T10:42:27.6814801+07:00` | `2026-12-22T10:42:42.5210264+07:00` | PASS | Includes the prebuild formatting check. |
+| Integration (first attempt) | `npx --no-install supabase --workdir $scratch start`, `migration new phase0_smoke`, `migration list` | `2026-12-22T10:40:51.9167668+07:00` | `2026-12-22T10:45:35.6982803+07:00` | FAIL | Stack started and migration commands returned exit 0; the smoke harness's pending-list assertion failed, so it stopped before applying the migration. Stack stopped successfully. |
+| Integration (retry) | `npx --no-install supabase --workdir $scratch start`, `migration new phase0_smoke`, `migration list`, `migration up`, `migration list`, `migration up`; SQL assertions via `docker exec` and `psql` on the isolated database container | `2026-12-22T10:45:53.8736887+07:00` | `2026-12-22T10:47:12.0919132+07:00` | PASS | Verified schema creation, a single migration ledger entry, and safe re-run. Stopped the isolated stack and removed the temporary migration files without a database reset. |
+
+- **Result:** Pinned Supabase CLI 3.7.0; initialized the Docker-backed local stack; configured the approved local signup and password rules; documented local migrations and separate hosted staging and production environments.
+- **Blockers / risks:** None for the approved slice. Hosted environments were not accessed or provisioned. No domain migration or seed was added. Existing unrelated workspace changes were preserved.
+- **Next action:** Review the remaining Phase 0 tooling and Supabase client boundaries. No later phase was started.
 
 <!--
 Copy this template for each subsequent execution:
