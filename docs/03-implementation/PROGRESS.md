@@ -8,7 +8,7 @@
 - **Current phase:** Phase 0 — Foundation
 - **Current task:** Configure Supabase environments and the migration workflow
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T10:47:26.8941591+07:00
+- **Last updated:** 2026-12-22T10:51:42.613+07:00 (EXEC-006 re-verification)
 - **Next action:** Review the remaining Phase 0 environment validation, logging/error envelope, and Supabase client boundaries in a separately approved execution.
 - **Open blockers:** None recorded.
 
@@ -179,6 +179,40 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Result:** Pinned Supabase CLI 3.7.0; initialized the Docker-backed local stack; configured the approved local signup and password rules; documented local migrations and separate hosted staging and production environments.
 - **Blockers / risks:** None for the approved slice. Hosted environments were not accessed or provisioned. No domain migration or seed was added. Existing unrelated workspace changes were preserved.
 - **Next action:** Review the remaining Phase 0 tooling and Supabase client boundaries. No later phase was started.
+
+### EXEC-006 — Independent re-verification of EXEC-005
+
+- **Start:** 2026-12-22T10:49:18.204+07:00
+- **End:** 2026-12-22T10:51:42.613+07:00
+- **Phase / task:** Phase 0 — Foundation / Configure Supabase local/dev/prod environments and migration workflow (re-verification)
+- **Objective:** Re-verify EXEC-005 claims with retained evidence: Git state, commit contents, config safety, quality checks, and the migration smoke workflow. No new feature scope.
+- **Status:** COMPLETED
+- **Initial Git branch / commit:** `phase-0-foundation` / `38f4273` (ahead of `origin/phase-0-foundation` by 2; `8dc6b03` and `38f4273` not pushed)
+- **Changed files:** `docs/03-implementation/PROGRESS.md` (this entry only)
+
+#### Verified facts
+
+- `8dc6b03` contains only `README.md`, `docs/01-architecture/LOCAL_DEVELOPMENT.md`, `package.json`, `package-lock.json`, `supabase/.gitignore`, `supabase/README.md`, `supabase/config.jsonc`. `38f4273` contains only `docs/03-implementation/PROGRESS.md`.
+- `package.json` pins `supabase` `3.7.0` (dev dependency); `npx --no-install supabase --version` → `3.7.0`. Docker server `29.10.1`.
+- `supabase/config.jsonc`: `enable_signup: false`, `minimum_password_length: 8`, `password_requirements: "letters_digits"`, Postgres `major_version: 17`. Secret-like fields use only `env(...)` references or are commented examples; no literal secrets.
+- No `supabase/migrations/` directory or seed is committed; no hosted project was linked or accessed.
+- Docs reference `supabase/config.jsonc` (not `config.toml`) and document separate local / staging / production Supabase projects.
+- User changes `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` remain uncommitted and untouched.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npm run test:run` | `2026-12-22T10:49:36.239+07:00` | `2026-12-22T10:49:44.192+07:00` | PASS | 1 file, 1 test passed. |
+| Full Test | `npm run test:run` | `2026-12-22T10:49:36.239+07:00` | `2026-12-22T10:49:44.192+07:00` | PASS | Same invocation is the full configured suite. |
+| Lint | `npm run lint` | `2026-12-22T10:49:44.194+07:00` | `2026-12-22T10:49:56.141+07:00` | PASS | Exit 0. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:49:56.142+07:00` | `2026-12-22T10:50:00.078+07:00` | PASS | Exit 0. |
+| Build | `npm run build` | `2026-12-22T10:50:00.078+07:00` | `2026-12-22T10:50:12.034+07:00` | PASS | Includes prebuild format check; routes `/`, `/_not-found` prerendered. |
+| Integration (migration smoke) | Scratch copy of `supabase/config.jsonc` with `project_id` `exec006-smoke`; `npx --no-install supabase --workdir <scratch> start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor`, `migration new phase0_smoke`, `migration list --local`, `migration up --local`, `migration list --local`, `migration up --local`, `psql` assertions via `docker exec supabase_db_exec006-smoke`, `stop --no-backup` | `2026-12-22T10:50:29.118+07:00` | `2026-12-22T10:51:28.833+07:00` | PASS | All CLI steps exit 0. List before up: local `20261222035108`, remote empty; after up: both `20261222035108`. Rerun applied `[]`. `public.phase0_smoke` exists (`t`); ledger count for `phase0_smoke` = 1. Stack stopped; no `exec006` containers remain; scratch migration never in the repository. No `db reset`. CLI warns `--local` is redundant (to be removed in v4). |
+
+- **Result:** All EXEC-005 claims confirmed with retained evidence. The EXEC-005 checklist items remain valid.
+- **Blockers / risks:** None. Commits `8dc6b03` and `38f4273` were local only at verification time. User approved committing this record and pushing the branch.
+- **Next action:** Commit and push this verification record, then review the remaining Phase 0 items (env validation, logging/error envelope, Supabase client boundaries) with approval.
 
 <!--
 Copy this template for each subsequent execution:
