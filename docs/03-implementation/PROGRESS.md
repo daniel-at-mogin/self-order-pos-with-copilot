@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 0 — Foundation
-- **Current task:** Configure Supabase environments and the migration workflow
+- **Current task:** Add lint, typecheck, test runner, env validation, logging, and error envelope
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T10:53:07.573+07:00 (EXEC-006 commit and push recorded)
-- **Next action:** Review the remaining Phase 0 environment validation, logging/error envelope, and Supabase client boundaries in a separately approved execution.
+- **Last updated:** 2026-12-22T10:58:05.0776315+07:00 (EXEC-008 implementation commit confirmed)
+- **Next action:** Separately review the Phase 0 Supabase client boundaries when authorized.
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -18,7 +18,7 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 
 | Phase | Scope | Status | Completed at (Asia/Jakarta) | Notes / blocker |
 |---|---|---|---|---|
-| 0 | Foundation | IN PROGRESS | — | Next.js scaffold and Supabase environment/migration workflow verified; remaining Phase 0 tooling and client boundaries still need review. |
+| 0 | Foundation | IN PROGRESS | — | Next.js scaffold, Supabase environment/migration workflow, and tooling/shared helpers verified; Supabase client boundaries remain a separate task. |
 | 1 | Auth, roles, and shell | NOT STARTED | — | — |
 | 2 | Restaurant settings, tables, sessions | NOT STARTED | — | — |
 | 3 | Catalog and customer flow | NOT STARTED | — | — |
@@ -39,6 +39,9 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 - [x] After approval, implement the agreed foundation slice(s). — EXEC-003
 - [x] Review and propose the Supabase environment and migration workflow. — EXEC-005; approved before implementation.
 - [x] Configure and verify the Supabase environment and migration workflow. — EXEC-005; verified 2026-12-22T10:47:12.0919132+07:00. Scope: `supabase/`, npm manifests, and local development docs.
+- [x] Review and propose the tooling, environment validation, logging, and error envelope plan. — EXEC-007; approval recorded by EXEC-008 at 2026-12-22T10:54:54.9516105+07:00.
+- [x] Verify configured lint, typecheck, and test runner. — EXEC-008; verified 2026-12-22T10:57:05.5273071+07:00. Existing npm scripts and ESLint, TypeScript, and Vitest configs.
+- [x] Verify environment validation, safe logging, and the existing error envelope against the API requirements. — EXEC-008; verified 2026-12-22T10:57:05.5273071+07:00. Scope: `src/lib/env*.ts`, `src/lib/logging/logger.ts`, `src/lib/http/error-envelope.ts`, and their tests.
 
 ## 4. Prompt execution log
 
@@ -215,6 +218,62 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Result:** All EXEC-005 claims confirmed with retained evidence. The EXEC-005 checklist items remain valid.
 - **Blockers / risks:** None. User approved committing this record and pushing the branch. This post-push tracker detail is being committed separately.
 - **Next action:** Review the remaining Phase 0 items (env validation, logging/error envelope, Supabase client boundaries) with approval.
+
+### EXEC-007 — Review foundation tooling and shared helpers
+
+- **Start:** 2026-12-22T10:53:48.1430111+07:00
+- **End:** 2026-12-22T10:54:10.7382386+07:00
+- **Phase / task:** Phase 0 — Foundation / Add lint, typecheck, test runner, env validation, logging, error envelope
+- **Objective:** Review what EXEC-003 already delivered and propose the smallest implementation and verification plan for approval.
+- **Status:** BLOCKED (awaiting implementation approval)
+- **Initial Git branch / commit:** `phase-0-foundation` / `5eb8b4cd4002e443aa153279e5e6424d4caa87b2`
+- **Initial worktree:** `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` already modified; no staged changes. Preserve both.
+- **Changed files:** `docs/03-implementation/PROGRESS.md` only.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test | `npm run test:run` | — | — | NOT RUN | Approval-gated planning only. |
+| Full Test | `npm run test:run` | — | — | NOT RUN | Same configured Vitest invocation; deferred until approval. |
+| Integration Test | N/A | — | — | NOT APPLICABLE | No route, database, or provider behavior changed. |
+| Lint | `npm run lint` | — | — | NOT RUN | Approval-gated planning only. |
+| Typecheck | `npm run typecheck` | — | — | NOT RUN | Approval-gated planning only. |
+| Build | `npm run build` | — | — | NOT RUN | Approval-gated planning only. |
+
+- **Result:** ESLint, strict TypeScript, and Vitest with one page smoke test already exist. Public and server environment validation currently share a module imported by the browser client. The logger forwards arbitrary context without enforcing correlation fields. The error helper already returns `error.code`, `error.message`, and optional `error.requestId`; the API spec requires stable codes and safe messages, but does not specify another error shape.
+- **Proposed scope:** Keep existing tooling; isolate server environment validation and report validation failures without raw values; constrain structured logs to safe metadata and support request correlation; preserve and test the existing error shape with caller-supplied public messages. Add focused tests and update directly related developer guidance. No migration, hosted access, or Supabase client implementation changes.
+- **Blockers / risks:** Plan approval required. No commit or push performed.
+- **Next action:** After approval, implement the scoped changes and run the configured checks.
+
+### EXEC-008 — Implement and verify foundation tooling and shared helpers
+
+- **Start:** 2026-12-22T10:54:54.9516105+07:00
+- **End:** 2026-12-22T10:58:05.0776315+07:00
+- **Phase / task:** Phase 0 — Foundation / Add lint, typecheck, test runner, env validation, logging, error envelope
+- **Objective:** Implement and verify the plan approved after EXEC-007 without changing API or database contracts.
+- **Status:** COMPLETED
+- **Initial Git branch / commit:** `phase-0-foundation` / `5eb8b4cd4002e443aa153279e5e6424d4caa87b2`
+- **Changed files:** `package.json`, `package-lock.json`, `src/lib/env.ts`, `src/lib/env.server.ts`, `src/lib/logging/logger.ts`, `src/lib/http/error-envelope.ts`, `src/tests/env.test.ts`, `src/tests/logger.test.ts`, `src/tests/error-envelope.test.ts`, `docs/01-architecture/LOCAL_DEVELOPMENT.md`, `docs/03-implementation/PROGRESS.md`.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test / Full Test (first attempt) | `npm run test:run` | `2026-12-22T10:55:41.6676809+07:00` | `2026-12-22T10:55:50.7736902+07:00` | FAIL | Vitest could not resolve the `server-only` marker. Installed the marker used by Next.js with `npm install --save-exact server-only@0.0.1 --no-audit --no-fund`. |
+| Integration (Next.js boundary probe, first attempt) | `npm run build` | `2026-12-22T10:56:11.2495097+07:00` | `2026-12-22T10:56:15.0825944+07:00` | FAIL | Formatting hook stopped the temporary probe before compilation; formatted the probe and retried. |
+| Integration (Next.js boundary probe, retry) | `npm run build` | `2026-12-22T10:56:23.8772056+07:00` | `2026-12-22T10:56:30.3760467+07:00` | PASS | Expected build exit 1: Next.js explicitly rejected the temporary Client Component importing `env.server.ts`. Removed the probe before the normal build. |
+| Unit Test | `npm run test:run` | `2026-12-22T10:56:37.5758935+07:00` | `2026-12-22T10:56:44.2605371+07:00` | PASS | Seven tests in four files. |
+| Full Test | `npm run test:run` | `2026-12-22T10:56:37.5758935+07:00` | `2026-12-22T10:56:44.2605371+07:00` | PASS | Same invocation covered the entire configured suite. |
+| Lint | `npm run lint` | `2026-12-22T10:56:44.2631849+07:00` | `2026-12-22T10:56:51.4798951+07:00` | PASS | ESLint. |
+| Build | `npm run build` | `2026-12-22T10:56:51.4798951+07:00` | `2026-12-22T10:57:02.1692171+07:00` | PASS | Includes the prebuild formatting check. |
+| Typecheck | `npm run typecheck` | `2026-12-22T10:57:02.1692171+07:00` | `2026-12-22T10:57:05.5273071+07:00` | PASS | `tsc --noEmit`. |
+| Migration verification | N/A | — | — | NOT APPLICABLE | No schema, seed, or migration changes. |
+
+- **Result:** Kept existing npm tooling, enforced a server-only boundary for private configuration, and verified that invalid configuration reports variable names without values. Structured logs carry an event, severity, and optional request ID without copying arbitrary context. The error response shape did not change.
+- **Blockers / risks:** None for implementation. Vitest still emits the pre-existing Vite path-plugin advisory; all checks passed on retry. No hosted environment was accessed.
+- **Git:** Implementation commit `205d144 feat: harden foundation environment validation and logging` confirmed after approval. Tracker entry approved for a separate docs-only commit. No push. Existing `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` edits are outside scope.
+- **Next action:** Separately review the remaining Phase 0 Supabase client task after approval. No later phase was started.
 
 <!--
 Copy this template for each subsequent execution:
