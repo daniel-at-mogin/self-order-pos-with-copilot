@@ -21,7 +21,7 @@ const {
   ADMIN_ONLY,
   ANY_STAFF_ROLE,
   authorizationErrorResponse,
-  authorizeStaff,
+  authorizeStaffRequest,
   requireRole,
 } = await import("@/lib/auth/authorization");
 
@@ -89,16 +89,16 @@ describe("requireRole (pages)", () => {
   });
 });
 
-describe("authorizeStaff (Route Handlers / Server Actions)", () => {
+describe("authorizeStaffRequest (Route Handlers / Server Actions)", () => {
   it("returns the profile for an allowed active role", async () => {
     signedInAs("ADMIN");
-    const result = await authorizeStaff(ADMIN_ONLY);
+    const result = await authorizeStaffRequest(ADMIN_ONLY);
     expect(result).toMatchObject({ ok: true, profile: { role: "ADMIN" } });
   });
 
   it("returns 401 UNAUTHENTICATED without a session", async () => {
     signedOut();
-    await expect(authorizeStaff(ANY_STAFF_ROLE)).resolves.toMatchObject({
+    await expect(authorizeStaffRequest(ANY_STAFF_ROLE)).resolves.toMatchObject({
       ok: false,
       httpStatus: 401,
       code: "UNAUTHENTICATED",
@@ -107,7 +107,7 @@ describe("authorizeStaff (Route Handlers / Server Actions)", () => {
 
   it("returns 403 FORBIDDEN for a wrong role", async () => {
     signedInAs("STAFF");
-    await expect(authorizeStaff(ADMIN_ONLY)).resolves.toMatchObject({
+    await expect(authorizeStaffRequest(ADMIN_ONLY)).resolves.toMatchObject({
       ok: false,
       httpStatus: 403,
       code: "FORBIDDEN",
@@ -116,9 +116,9 @@ describe("authorizeStaff (Route Handlers / Server Actions)", () => {
 
   it("returns the same 403 for an inactive profile as for a wrong role", async () => {
     signedInAs("ADMIN", false);
-    const inactive = await authorizeStaff(ADMIN_ONLY);
+    const inactive = await authorizeStaffRequest(ADMIN_ONLY);
     signedInAs("STAFF");
-    const wrongRole = await authorizeStaff(ADMIN_ONLY);
+    const wrongRole = await authorizeStaffRequest(ADMIN_ONLY);
     expect(inactive).toEqual(wrongRole);
   });
 });
@@ -126,7 +126,7 @@ describe("authorizeStaff (Route Handlers / Server Actions)", () => {
 describe("authorizationErrorResponse", () => {
   it("builds a non-cacheable JSON error envelope", async () => {
     signedOut();
-    const result = await authorizeStaff(ANY_STAFF_ROLE);
+    const result = await authorizeStaffRequest(ANY_STAFF_ROLE);
     if (result.ok) throw new Error("expected failure");
 
     const response = authorizationErrorResponse(result, "req-1");

@@ -69,7 +69,7 @@ const FORBIDDEN = {
  * Guard for Route Handlers and Server Actions. Re-reads the active profile
  * from the database on every call; JWT role claims are never trusted.
  */
-export async function authorizeStaff(
+export async function authorizeStaffRequest(
   allowedRoles: readonly StaffRole[],
 ): Promise<StaffAuthorization> {
   const access = await getStaffAccess();

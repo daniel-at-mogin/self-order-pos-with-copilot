@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 1 — Auth, roles, and shell
-- **Current task:** Server-side authorization and RLS baseline — EXEC-013 (implemented and verified; commit pending user approval)
+- **Current task:** Server-side authorization and RLS baseline — EXEC-013 (`9047fac`), corrected by EXEC-014 (guard renamed to `authorizeStaffRequest`; commit pending approval)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T11:43:20.433+07:00 (EXEC-013)
-- **Next action:** Approve the EXEC-013 commit; then, with approval, push `phase-1-auth` and plan "Admin/Staff layouts and navigation".
+- **Last updated:** 2026-12-22T11:46:37.804+07:00 (EXEC-014)
+- **Next action:** Approve the EXEC-014 commit; then, with approval, push `phase-1-auth` and plan "Admin/Staff layouts and navigation".
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -48,7 +48,7 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 
 - [x] Supabase Auth login/logout/reset. — EXEC-010; verified 2026-12-22T11:21:32.074+07:00. Scope: `src/app/(auth)/`, `src/app/auth/callback/`, `src/app/account/`, `src/lib/auth/`, `src/proxy.ts`, `src/components/ui/{input,label}.tsx`, `supabase/config.jsonc`, auth tests, `LOCAL_DEVELOPMENT.md`. Commit `2a8c1bf`. Reopened by EXEC-011 (login showed a separate rate-limit message); fixed and re-verified 2026-12-22T11:25:07.742+07:00.
 - [x] Staff profile and roles ADMIN/STAFF. — EXEC-012; verified 2026-12-22T11:33:37.349+07:00. Scope: `supabase/migrations/20261222042957_staff_profiles.sql`, `supabase/tests/staff_profiles.test.sql`, `src/lib/supabase/database.types.ts`, typed `src/lib/supabase/{server,browser}.ts`, `src/lib/auth/profile.ts`, `src/components/auth/access-denied.tsx`, `src/app/account/page.tsx`, `src/tests/staff-profile.test.ts`, `LOCAL_DEVELOPMENT.md`. `GET /api/v1/staff/profile` deferred (approved) to the Staff layout/profile page task.
-- [x] Server-side authorization and RLS baseline. — EXEC-013; verified 2026-12-22T11:43:06.525+07:00. Scope: `supabase/migrations/20261222044016_rls_baseline.sql`, `supabase/tests/rls_baseline.test.sql`, `src/lib/auth/authorization.ts`, `src/components/auth/forbidden.tsx`, `src/tests/authorization.test.ts`, `SECURITY.md`, `LOCAL_DEVELOPMENT.md`.
+- [x] Server-side authorization and RLS baseline. — EXEC-013; verified 2026-12-22T11:43:06.525+07:00. Reopened by EXEC-014 (API guard exported as `authorizeStaff` instead of the approved `authorizeStaffRequest`); renamed and re-verified 2026-12-22T11:46:25.034+07:00. Scope: `supabase/migrations/20261222044016_rls_baseline.sql`, `supabase/tests/rls_baseline.test.sql`, `src/lib/auth/authorization.ts`, `src/components/auth/forbidden.tsx`, `src/tests/authorization.test.ts`, `SECURITY.md`, `LOCAL_DEVELOPMENT.md`.
 - [ ] Admin/Staff layouts and navigation.
 - [ ] Seed first Admin securely.
 
@@ -455,7 +455,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **End:** 2026-12-22T11:43:20.433+07:00
 - **Phase / task:** Phase 1 — Auth, roles, and shell / Server-side authorization and RLS baseline
 - **Objective:** Pre-implementation review and plan for reusable server-side role guards (pages, Route Handlers, Server Actions) and the database RLS baseline (active-staff/admin helper functions, deny-by-default privileges, RLS coverage test). Implementation only after approval.
-- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Status:** COMPLETED (implemented and verified; committed with user approval as `9047fac feat: add server-side role guards and RLS baseline`, local, not pushed; this hash note is uncommitted)
 - **Plan approval:** 2026-12-22T11:40:14.665+07:00. The user approved the plan with three choices: wrong-role pages show a forbidden view with no data; deny-by-default privileges apply to future `public` tables and functions; API errors use the codes `UNAUTHENTICATED` (401) and `FORBIDDEN` (403).
 - **Initial Git branch / commit:** `phase-1-auth` / `417a921` (local, not pushed)
 - **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserve); ~18 files differ only in line endings.
@@ -501,7 +501,35 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
   - Future migrations must grant access explicitly; the coverage test and feature tests will catch any that are missing.
   - The guards are not yet used by any route. That wiring happens in the layouts task.
   - Hosted projects get the same defaults when this migration is deployed.
-- **Next action:** Get the user's approval for the EXEC-013 commit. Then, with approval, plan "Admin/Staff layouts and navigation".
+- **Next action:** With approval, push `phase-1-auth`. Then, with approval, plan "Admin/Staff layouts and navigation".
+
+### EXEC-014 — Align API guard name with the approved plan (follow-up to EXEC-013)
+
+- **Start:** 2026-12-22T11:45:06.365+07:00
+- **End:** 2026-12-22T11:46:37.804+07:00
+- **Phase / task:** Phase 1 — Auth, roles, and shell / Server-side authorization and RLS baseline (correction)
+- **Objective:** The EXEC-013 approved plan specified `authorizeStaffRequest(roles)` for Route Handlers and Server Actions, but `9047fac` exported it as `authorizeStaff`. Rename the export (same signature and behavior) and update the tests and `SECURITY.md` to match the approved contract.
+- **Status:** COMPLETED (re-verified; commit pending user approval)
+- **Initial Git branch / commit:** `phase-1-auth` / `9047fac` (local, not pushed)
+- **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserve); `PROGRESS.md` holds the uncommitted EXEC-013 hash note; ~18 files differ only in line endings.
+- **Relevant checklist:** Phase 1 item "Server-side authorization and RLS baseline" (reopened as `[~]`, closed again after re-verification).
+- **Changed files:** `src/lib/auth/authorization.ts` (export renamed to `authorizeStaffRequest(allowedRoles)`; behavior unchanged), `src/tests/authorization.test.ts` (uses the new name), `docs/01-architecture/SECURITY.md` §2 (guard name), this file. No database change; local stack started for the DB tests and stopped afterwards (data kept).
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit | `npx --no-install vitest run src/tests/authorization.test.ts src/tests/staff-profile.test.ts --reporter=verbose` | 2026-12-22T11:45:52.926+07:00 | 2026-12-22T11:45:56.869+07:00 | PASS | 17/17. |
+| Integration (DB / RLS) | `npx --no-install supabase test db` | 2026-12-22T11:45:56.869+07:00 | 2026-12-22T11:46:00.726+07:00 | PASS | 2 files, 47/47 pgTAP assertions on the local stack. |
+| Full test | `npm run test:run` | 2026-12-22T11:46:00.726+07:00 | 2026-12-22T11:46:04.944+07:00 | PASS | 65/65. |
+| Lint | `npm run lint` | 2026-12-22T11:46:04.944+07:00 | 2026-12-22T11:46:10.743+07:00 | PASS | — |
+| Typecheck | `npm run typecheck` | 2026-12-22T11:46:10.743+07:00 | 2026-12-22T11:46:13.965+07:00 | PASS | — |
+| Build | `npm run build` | 2026-12-22T11:46:13.965+07:00 | 2026-12-22T11:46:22.645+07:00 | PASS | Includes `format:check`. |
+| Migration status | `npx --no-install supabase migration list` | 2026-12-22T11:46:22.646+07:00 | 2026-12-22T11:46:25.034+07:00 | PASS | Both migrations applied locally; no new migration. |
+
+- **Result:** The Route Handler / Server Action guard is now exported as `authorizeStaffRequest(roles)`, matching the approved EXEC-013 plan. No references to `authorizeStaff` remain in `src/` or the architecture docs.
+- **Blockers / risks:** None. No caller existed outside the tests, so the rename breaks nothing.
+- **Next action:** Get the user's approval for the EXEC-014 commit. Then, with approval, push `phase-1-auth` and plan "Admin/Staff layouts and navigation".
 
 <!--
 Copy this template for each subsequent execution:
