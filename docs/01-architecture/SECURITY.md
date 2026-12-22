@@ -6,6 +6,7 @@
 - Exactly two application roles: `ADMIN`, `STAFF`.
 - Admin creates Staff accounts. Passwords are never stored/displayed by application tables; use Supabase Auth secure admin APIs/server-side.
 - Staff accounts are created with Supabase Auth email invitations; the invited user sets their own password. Invitation and profile changes are audited without storing credentials or invite tokens.
+- The first Admin is bootstrapped once: an operator invites the Auth user, then runs `private.bootstrap_first_admin(email, name)` from the SQL editor. Only `postgres`/`service_role` can execute it, and it refuses to run when any ADMIN profile exists.
 - Password policy: minimum 8 characters, letters and numbers; no symbol requirement.
 - Forgot/reset password through Supabase Auth email flow.
 - Session duration target: 7 days. Logout ends current device session. Multiple simultaneous devices allowed.

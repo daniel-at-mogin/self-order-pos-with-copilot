@@ -118,16 +118,16 @@ npm run format
 
 ### First Admin account
 
-Public Auth signup is disabled. After the Phase 1 migration creates `public.staff_profiles`, create a confirmed Auth user through local Supabase Studio and insert its profile with `role = 'ADMIN'` through the local SQL editor. Use only a local test identity. Do not put passwords or service-role credentials in migrations or seed files. Subsequent Staff accounts must be provisioned by an authorized server-side Admin flow.
+Public Auth signup is disabled. The first Admin is created with the one-time database function `private.bootstrap_first_admin(email, name)` (migration `bootstrap_first_admin`). It never creates Auth users or handles passwords. Do not put passwords or service-role credentials in migrations, seed files, or scripts.
 
-`name` must be trimmed and non-empty, and `email` must be the lowercase Auth email:
+1. In local Supabase Studio (`http://127.0.0.1:54323`) open **Authentication → Users → Invite user** and invite a local test email. Open the invitation in Mailpit (`http://127.0.0.1:54324`) and set the password through the link.
+2. In the Studio SQL editor run:
 
-```sql
-insert into public.staff_profiles (auth_user_id, name, email, role)
-select id, 'Local Admin', lower(email), 'ADMIN'
-from auth.users
-where email = '<local-test-admin-email>';
-```
+   ```sql
+   select private.bootstrap_first_admin('<local-test-admin-email>', 'Local Admin');
+   ```
+
+The function normalizes the email (`lower(btrim(...))`), trims the name, links the matching `auth.users` row, and returns the new profile id. It fails when the name or email is blank, when no Auth user has that email, when that user already has a profile, or when **any** ADMIN profile already exists (active or inactive). Once the first Admin exists the bootstrap is permanently disabled; subsequent Staff/Admin accounts must be provisioned by the authorized server-side Admin flow. Only `postgres` (SQL editor) and `service_role` can execute it; it is not exposed through the Data API to `anon` or `authenticated`.
 
 A signed-in user without a profile, or whose profile has `is_active = false`, sees an "Akses ditolak" page on protected pages. Browser sessions can only read their own profile; they cannot insert, update, or delete profiles.
 

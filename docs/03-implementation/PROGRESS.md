@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 1 — Auth, roles, and shell
-- **Current task:** Admin/Staff layouts and navigation — EXEC-015 (implemented and verified; commit pending approval)
+- **Current task:** Seed first Admin securely — EXEC-016 (implemented and verified; commit pending approval)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T12:02:03.031+07:00 (EXEC-015)
-- **Next action:** With approval, commit EXEC-015. Then, with approval, push `phase-1-auth` and plan "Seed first Admin securely".
+- **Last updated:** 2026-12-22T12:09:43.732+07:00 (EXEC-016)
+- **Next action:** Approve the EXEC-016 commit. Then, with approval, push `phase-1-auth` and close out Phase 1.
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -50,7 +50,7 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 - [x] Staff profile and roles ADMIN/STAFF. — EXEC-012; verified 2026-12-22T11:33:37.349+07:00. Scope: `supabase/migrations/20261222042957_staff_profiles.sql`, `supabase/tests/staff_profiles.test.sql`, `src/lib/supabase/database.types.ts`, typed `src/lib/supabase/{server,browser}.ts`, `src/lib/auth/profile.ts`, `src/components/auth/access-denied.tsx`, `src/app/account/page.tsx`, `src/tests/staff-profile.test.ts`, `LOCAL_DEVELOPMENT.md`. `GET /api/v1/staff/profile` deferred (approved) to the Staff layout/profile page task.
 - [x] Server-side authorization and RLS baseline. — EXEC-013; verified 2026-12-22T11:43:06.525+07:00. Reopened by EXEC-014 (API guard exported as `authorizeStaff` instead of the approved `authorizeStaffRequest`); renamed and re-verified 2026-12-22T11:46:25.034+07:00. Scope: `supabase/migrations/20261222044016_rls_baseline.sql`, `supabase/tests/rls_baseline.test.sql`, `src/lib/auth/authorization.ts`, `src/components/auth/forbidden.tsx`, `src/tests/authorization.test.ts`, `SECURITY.md`, `LOCAL_DEVELOPMENT.md`.
 - [x] Admin/Staff layouts and navigation. — EXEC-015, completed 2026-12-22T12:02:03.031+07:00 (`src/app/admin`, `src/app/staff`, `src/components/shell`, `src/lib/navigation`, `/account` role router, `GET /api/v1/staff/profile`).
-- [ ] Seed first Admin securely.
+- [x] Seed first Admin securely. — EXEC-016, completed 2026-12-22T12:09:43.732+07:00 (`supabase/migrations/20261222050624_bootstrap_first_admin.sql`, `supabase/tests/bootstrap_first_admin.test.sql`, docs).
 
 ## 4. Prompt execution log
 
@@ -628,9 +628,55 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
   - `POST /api/v1/staff/profile/password-reset` is not added; the page uses a Server Action instead. Add the endpoint if an API client needs it.
   - A fresh checkout needs `next typegen` (or `next build`/`next dev`) before `npm run typecheck`. This was already true for the root `LayoutProps<"/">`.
 - **End:** 2026-12-22T12:02:03.031+07:00
-- **Final status:** COMPLETED (commit pending approval)
-- **Next action:** With approval, commit. Then push `phase-1-auth` and plan "Seed first Admin securely".
+- **Final status:** COMPLETED — committed `5e339ca` (`feat: add Admin/Staff layouts and role-based navigation`) on `phase-1-auth`, local, not pushed. This hash note is uncommitted.
+- **Next action:** With approval, push `phase-1-auth`. Then plan "Seed first Admin securely".
 
+### EXEC-016 — Seed first Admin securely
+
+- **Start:** 2026-12-22T12:04:44.451+07:00
+- **End:** 2026-12-22T12:09:43.732+07:00
+- **Phase / task:** Phase 1 — Auth, roles, and shell / Seed first Admin securely
+- **Objective:** A secure, repeatable way to create the first ADMIN profile without passwords or service-role credentials in the repository.
+- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Initial Git branch / commit:** `phase-1-auth` / `5e339ca` (local, not pushed)
+- **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserve; not part of this execution); `PROGRESS.md` holds the uncommitted EXEC-015 hash note.
+- **Relevant checklist:** Phase 1 item "Seed first Admin securely".
+- **Review notes:** `LOCAL_DEVELOPMENT.md` documented only a manual local process (Studio user plus SQL insert). `SECURITY.md` forbids passwords and service-role keys in migrations, seeds, or client code. `docs/legacy/08-akun-akses-staf.md` (initial password, three roles) is historical and not authoritative.
+- **Approved decisions (ask_user, 2026-12-22):** Option A — database function plus documented procedure (no Node seed script). Guard: fail if **any** ADMIN profile exists, active or inactive.
+
+#### Implementation
+
+- New migration `supabase/migrations/20261222050624_bootstrap_first_admin.sql` adds `private.bootstrap_first_admin(p_email text, p_name text) returns uuid`:
+  - SECURITY DEFINER with `search_path = ''`. EXECUTE revoked from `public`, `anon`, and `authenticated`; granted to `service_role` (plus `usage` on schema `private`). The owner `postgres` (SQL editor) can also run it.
+  - Validates a non-blank email and name, normalizes the email with `lower(btrim(...))`, and trims the name.
+  - Takes a transaction-scoped advisory lock so concurrent calls cannot both create an Admin.
+  - Rejects with `55000` when any ADMIN profile exists, `P0002` when no `auth.users` row matches, and `23505` when that Auth user already has a profile.
+  - Inserts the ADMIN profile and returns its id. It never creates Auth users or touches passwords.
+- `supabase/seed.sql` was not added; no credentials anywhere in the repository. No npm script or app code changes. Generated `database.types.ts` is unchanged (function lives in `private`; verified by regenerating and comparing hashes).
+- Docs: `LOCAL_DEVELOPMENT.md` "First Admin account" now uses invite (Studio + Mailpit) then `select private.bootstrap_first_admin(...)`, replacing the raw `INSERT`. `RELEASE_RUNBOOK.md` gains a staging bootstrap step. `DATABASE.md` and `SECURITY.md` describe the function and its guard.
+- Database changes: one additive migration, applied locally with `migration up` (no `db reset`, no hosted access).
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Migration apply | `npx --no-install supabase migration up` | 2026-12-22T12:07:26.181+07:00 | 2026-12-22T12:07:28.554+07:00 | PASS | Applied `20261222050624_bootstrap_first_admin.sql` to the local stack. |
+| Migration check | `npx --no-install supabase migration list --local` | 2026-12-22T12:07:28.601+07:00 | 2026-12-22T12:07:30.974+07:00 | PASS | All 3 migrations present locally and applied. |
+| Database tests (pgTAP) | `npx --no-install supabase test db` | 2026-12-22T12:07:30.987+07:00 | 2026-12-22T12:07:34.876+07:00 | PASS | 62 assertions in 3 files (15 new in `bootstrap_first_admin.test.sql`: existence, SECURITY DEFINER, anon/authenticated denied, service_role allowed, blank name/email, unknown email, existing profile, success with normalization, second call rejected, inactive Admin still blocks, single Admin, authenticated `42501`). |
+| Integration Test (attempt 1) | `node <session>/files/exec016/bootstrap-probe.mjs` against local Supabase | 2026-12-22T12:07:56.605+07:00 | 2026-12-22T12:08:02.132+07:00 | FAIL | 7/8. Probe defect, not product: on a psql error the probe kept only stderr, dropping the stdout row of the successful first call. Fixed the probe to keep stdout too. |
+| Integration Test (attempt 2) | `node <session>/files/exec016/bootstrap-probe.mjs` against local Supabase | 2026-12-22T12:08:10.053+07:00 | 2026-12-22T12:08:15.333+07:00 | PASS | 8/8: Auth invite created the user; invite email reached Mailpit; bootstrap as `postgres` created the normalized ADMIN profile; second call rejected; probe transaction rolled back; `authenticated` denied; not reachable via PostgREST RPC as anon (404); probe Auth user deleted. Afterwards 0 profiles and 0 probe users remained. |
+| Unit Test / Full Test | `npm run test:run` | 2026-12-22T12:09:02.548+07:00 | 2026-12-22T12:09:08.001+07:00 | PASS | 10 files, 91 tests. No TypeScript changes in this execution; the repository has one Vitest script covering unit and component tests. |
+| Lint | `npm run lint` | 2026-12-22T12:09:08.005+07:00 | 2026-12-22T12:09:14.604+07:00 | PASS | Exit 0. |
+| Typecheck | `npm run typecheck` | 2026-12-22T12:09:14.605+07:00 | 2026-12-22T12:09:19.559+07:00 | PASS | Exit 0. |
+| Build | `npm run build` | 2026-12-22T12:09:19.559+07:00 | 2026-12-22T12:09:28.985+07:00 | PASS | Exit 0, including the `format:check` prebuild. |
+| E2E | — | — | — | NOT APPLICABLE | No `test:e2e` script is configured. |
+
+- **Security review:** No secrets, passwords, or keys in any committed file. Function is not callable by browser roles or through the Data API; guard plus advisory lock prevent a second bootstrap or takeover; SECURITY DEFINER pins an empty `search_path` (existing pgTAP rule passes). Note: `supabase start` printed its status JSON, including the CLI's well-known local demo keys, to the terminal; these are local defaults, not project credentials, and were not written to any repository file.
+- **Changed files:** `supabase/migrations/20261222050624_bootstrap_first_admin.sql` (new), `supabase/tests/bootstrap_first_admin.test.sql` (new), `docs/01-architecture/LOCAL_DEVELOPMENT.md`, `docs/01-architecture/RELEASE_RUNBOOK.md`, `docs/01-architecture/DATABASE.md`, `docs/01-architecture/SECURITY.md`, `docs/03-implementation/PROGRESS.md`.
+- **Not included:** `docs/TEMPLATE_PROMPT.md` (user change).
+- **Known issues / remaining:** The bootstrap function remains installed but is inert once any ADMIN exists. Staff management (invite flow, role/status changes, last-Admin and self-demotion rules, audit) is a later task. Local stack stopped with data kept.
+- **Result:** First Admin can be bootstrapped once, securely, in local and hosted environments through a documented procedure.
+- **Next action:** Approve the EXEC-016 commit. Then, with approval, push `phase-1-auth` and close out Phase 1.
 <!--
 Copy this template for each subsequent execution:
 

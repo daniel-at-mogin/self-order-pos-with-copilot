@@ -6,6 +6,7 @@ Use UUID primary keys, `timestamptz` for instants, `NUMERIC(precision,0)` or int
 
 ### Identity
 - `staff_profiles`: `id`, `auth_user_id` unique FK to `auth.users`, `name`, `email`, `role` (`ADMIN|STAFF`), `is_active`, timestamps.
+  - The first ADMIN profile is created only by the one-time `private.bootstrap_first_admin(email, name)` function (executable by `postgres`/`service_role` only), which is disabled once any ADMIN profile exists.
 - `audit_logs`: actor staff ID, action, entity type/id, before/after JSONB, metadata JSONB, created_at. Append-only from application UI.
 
 ### Restaurant configuration
