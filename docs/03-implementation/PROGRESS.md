@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 1 — Auth, roles, and shell
-- **Current task:** Seed first Admin securely — EXEC-016 (implemented and verified; commit pending approval)
+- **Current task:** Seed first Admin securely — EXEC-016 (`0efc26f`, local, not pushed)
 - **Overall status:** IN PROGRESS
 - **Last updated:** 2026-12-22T12:09:43.732+07:00 (EXEC-016)
-- **Next action:** Approve the EXEC-016 commit. Then, with approval, push `phase-1-auth` and close out Phase 1.
+- **Next action:** With approval, push `phase-1-auth` and close out Phase 1 (all Phase 1 tasks checked). Do not start Phase 2 without approval.
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -637,7 +637,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **End:** 2026-12-22T12:09:43.732+07:00
 - **Phase / task:** Phase 1 — Auth, roles, and shell / Seed first Admin securely
 - **Objective:** A secure, repeatable way to create the first ADMIN profile without passwords or service-role credentials in the repository.
-- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Status:** COMPLETED (implemented and verified; committed with user approval as `0efc26f feat: add one-time first Admin bootstrap function`, local, not pushed)
 - **Initial Git branch / commit:** `phase-1-auth` / `5e339ca` (local, not pushed)
 - **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserve; not part of this execution); `PROGRESS.md` holds the uncommitted EXEC-015 hash note.
 - **Relevant checklist:** Phase 1 item "Seed first Admin securely".
@@ -676,7 +676,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Not included:** `docs/TEMPLATE_PROMPT.md` (user change).
 - **Known issues / remaining:** The bootstrap function remains installed but is inert once any ADMIN exists. Staff management (invite flow, role/status changes, last-Admin and self-demotion rules, audit) is a later task. Local stack stopped with data kept.
 - **Result:** First Admin can be bootstrapped once, securely, in local and hosted environments through a documented procedure.
-- **Next action:** Approve the EXEC-016 commit. Then, with approval, push `phase-1-auth` and close out Phase 1.
+- **Next action:** With approval, push `phase-1-auth` and close out Phase 1 (all Phase 1 tasks checked). Do not start Phase 2 without approval.
 <!--
 Copy this template for each subsequent execution:
 

@@ -4,7 +4,7 @@ Saya ingin mengimplementasikan fase berikut:
 
 **Phase:** `1`
 **Name:** `Auth, roles, and shell`
-**Execution Task:** `Staff profile and roles ADMIN/STAFF.`
+**Execution Task:** `Seed first Admin securely.`
 
 Ikuti seluruh instruksi dalam `AGENTS.md`, `AI_INSTRUCTIONS.md`, `IMPLEMENTATION_PLAN.md`, dan dokumentasi proyek yang relevan.
 
