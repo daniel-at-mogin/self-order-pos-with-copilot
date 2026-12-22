@@ -47,10 +47,10 @@ export async function login(
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
-    if (error.status === 429) {
-      return { status: "error", message: RATE_LIMITED, values };
-    }
-    logger.warn("auth_login_failed");
+    // Every failure shares one public message; rate limiting is visible only in server logs.
+    logger.warn(
+      error.status === 429 ? "auth_login_rate_limited" : "auth_login_failed",
+    );
     return { status: "error", message: INVALID_CREDENTIALS, values };
   }
 

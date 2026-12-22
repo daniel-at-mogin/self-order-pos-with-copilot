@@ -58,14 +58,24 @@ describe("login", () => {
     );
   });
 
-  it("reports rate limiting separately", async () => {
-    auth.signInWithPassword.mockResolvedValue({ error: { status: 429 } });
+  it("shows the same generic message when rate limited and logs the reason server-side only", async () => {
+    auth.signInWithPassword.mockResolvedValue({
+      error: { status: 429, code: "over_request_rate_limit" },
+    });
 
     const state = await login(
       idle,
       form({ email: "staff@example.com", password: "x" }),
     );
-    expect(state.message).toMatch(/Terlalu banyak percobaan/);
+
+    expect(state).toEqual({
+      status: "error",
+      message: "Email atau password salah.",
+      values: { email: "staff@example.com" },
+    });
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith(
+      JSON.stringify({ level: "warn", event: "auth_login_rate_limited" }),
+    );
   });
 
   it("does not call Supabase when input is invalid", async () => {

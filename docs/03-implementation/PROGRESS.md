@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 1 — Auth, roles, and shell
-- **Current task:** Supabase Auth login/logout/reset — completed by EXEC-010 (`2a8c1bf`, local, not pushed)
+- **Current task:** Supabase Auth login/logout/reset — EXEC-010 (`2a8c1bf`), corrected by EXEC-011 (login rate-limit non-disclosure; commit pending approval)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T11:22:57.292+07:00 (EXEC-010)
-- **Next action:** With approval, push `phase-1-auth`; then plan the Phase 1 "Staff profile and roles ADMIN/STAFF" task.
+- **Last updated:** 2026-12-22T11:25:13.278+07:00 (EXEC-011)
+- **Next action:** With approval, commit the EXEC-011 fix, push `phase-1-auth`, then plan the Phase 1 "Staff profile and roles ADMIN/STAFF" task.
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -46,7 +46,7 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 
 ### Phase 1 — Auth, roles, and shell
 
-- [x] Supabase Auth login/logout/reset. — EXEC-010; verified 2026-12-22T11:21:32.074+07:00. Scope: `src/app/(auth)/`, `src/app/auth/callback/`, `src/app/account/`, `src/lib/auth/`, `src/proxy.ts`, `src/components/ui/{input,label}.tsx`, `supabase/config.jsonc`, auth tests, `LOCAL_DEVELOPMENT.md`. Commit `2a8c1bf`.
+- [x] Supabase Auth login/logout/reset. — EXEC-010; verified 2026-12-22T11:21:32.074+07:00. Scope: `src/app/(auth)/`, `src/app/auth/callback/`, `src/app/account/`, `src/lib/auth/`, `src/proxy.ts`, `src/components/ui/{input,label}.tsx`, `supabase/config.jsonc`, auth tests, `LOCAL_DEVELOPMENT.md`. Commit `2a8c1bf`. Reopened by EXEC-011 (login showed a separate rate-limit message); fixed and re-verified 2026-12-22T11:25:07.742+07:00.
 - [ ] Staff profile and roles ADMIN/STAFF.
 - [ ] Server-side authorization and RLS baseline.
 - [ ] Admin/Staff layouts and navigation.
@@ -366,6 +366,34 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Known limitations:** The PKCE reset link only works in the requesting browser (approved). Hosted session time-boxing must be configured in the Supabase dashboard. Login/logout audit events are Phase 7. Role-based landing replaces `/account` in a later Phase 1 task.
 - **Result:** Implementation and verification complete; committed locally as `2a8c1bf` (not pushed).
 - **Next action:** With approval, push `phase-1-auth` and/or plan the Phase 1 task "Staff profile and roles ADMIN/STAFF".
+
+### EXEC-011 — Correct login rate-limit disclosure (follow-up to EXEC-010)
+
+- **Start:** 2026-12-22T11:24:28.232+07:00
+- **End:** 2026-12-22T11:25:13.278+07:00
+- **Phase / task:** Phase 1 — Auth, roles, and shell / Supabase Auth login/logout/reset (correction)
+- **Objective:** EXEC-010 returned a separate login message for Supabase 429 responses, contrary to the approved plan ("any login failure shows the same message: Email atau password salah"). Return the generic message for every sign-in failure; keep the rate-limit reason in a server-side log event only.
+- **Status:** COMPLETED (fix verified; commit awaiting user approval)
+- **Initial Git branch / commit:** `phase-1-auth` / `ec75ba1` (local, not pushed)
+- **Changed files:** `src/app/(auth)/actions.ts`, `src/tests/auth-actions.test.ts`, `docs/03-implementation/PROGRESS.md`
+- **Change:** `login` now returns `"Email atau password salah."` for every Supabase sign-in error, including HTTP 429. It logs `auth_login_rate_limited` for 429 and `auth_login_failed` otherwise, with no email or password. The test "reports rate limiting separately" was replaced by one that asserts the generic message and the server-side-only event for 429. Input-format validation errors (empty or malformed fields) are unchanged; they disclose nothing about accounts. The reset-password rate-limit message (`updatePassword`) is outside this correction and unchanged. No database, config, or API contract changes.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test (focused) | `npx --no-install vitest run src/tests/auth-actions.test.ts --reporter=verbose` | `2026-12-22T11:24:43.146+07:00` | `2026-12-22T11:24:47.034+07:00` | PASS | 12/12, including the new 429 generic-message test. |
+| Integration Test | N/A | — | — | NOT RUN | Change is confined to the server action's response mapping, covered by the mocked unit test; local Supabase rate-limit triggering was not re-run. EXEC-010 integration and browser evidence still applies to the unchanged flows. |
+| Full Test | `npm run test:run` | `2026-12-22T11:24:47.034+07:00` | `2026-12-22T11:24:50.742+07:00` | PASS | 7 files, 48 tests. |
+| Lint | `npm run lint` | `2026-12-22T11:24:50.742+07:00` | `2026-12-22T11:24:56.264+07:00` | PASS | Exit 0. |
+| Typecheck | `npm run typecheck` | `2026-12-22T11:24:56.265+07:00` | `2026-12-22T11:24:59.739+07:00` | PASS | Exit 0. |
+| Build | `npm run build` | `2026-12-22T11:24:59.739+07:00` | `2026-12-22T11:25:07.742+07:00` | PASS | Prebuild `format:check` passed; compiled. |
+| Migration verification | N/A | — | — | NOT APPLICABLE | No schema changes. |
+
+- **Evidence:** Logs in the agent session folder `files/exec011/`, outside the repository.
+- **Result:** Login now matches the approved non-disclosure rule. The Phase 1 auth checklist item is complete again.
+- **Blockers / risks:** None. Commit pending user approval. `AGENTS.md` and `docs/TEMPLATE_PROMPT.md` stay uncommitted; other files show line-ending-only differences (no content change).
+- **Next action:** With approval, commit the fix; then push `phase-1-auth` and plan "Staff profile and roles ADMIN/STAFF".
 
 <!--
 Copy this template for each subsequent execution:
