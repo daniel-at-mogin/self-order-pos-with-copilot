@@ -107,6 +107,8 @@ Database tests (pgTAP) live in `supabase/tests/`. With the local stack running a
 npx --no-install supabase test db
 ```
 
+New tables and functions in `public` get no automatic `anon`/`authenticated` grants (RLS baseline migration). In each new migration, enable RLS, write policies (use `private.is_active_staff()` / `private.is_active_admin()` for Staff/Admin access), and add explicit `grant` statements; otherwise client queries fail with `permission denied`.
+
 After a schema migration, regenerate the typed client definitions:
 
 ```bash

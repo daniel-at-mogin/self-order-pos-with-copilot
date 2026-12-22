@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 1 — Auth, roles, and shell
-- **Current task:** Staff profile and roles ADMIN/STAFF — EXEC-012 (`a31988e`, local, not pushed)
+- **Current task:** Server-side authorization and RLS baseline — EXEC-013 (implemented and verified; commit pending user approval)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T11:34:12.366+07:00 (EXEC-012)
-- **Next action:** With approval, push `phase-1-auth`, then plan "Server-side authorization and RLS baseline".
+- **Last updated:** 2026-12-22T11:43:20.433+07:00 (EXEC-013)
+- **Next action:** Approve the EXEC-013 commit; then, with approval, push `phase-1-auth` and plan "Admin/Staff layouts and navigation".
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -19,7 +19,7 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 | Phase | Scope | Status | Completed at (Asia/Jakarta) | Notes / blocker |
 |---|---|---|---|---|
 | 0 | Foundation | IN PROGRESS | — | All listed Phase 0 tasks verified (Supabase clients item verified by EXEC-010); the planning item is still `[~]`, so the phase stays open pending user confirmation. |
-| 1 | Auth, roles, and shell | IN PROGRESS | — | Auth login/logout/reset (EXEC-010/011) and staff profiles with ADMIN/STAFF roles (EXEC-012) implemented and verified; RLS baseline, layouts, and Admin seeding remain. |
+| 1 | Auth, roles, and shell | IN PROGRESS | — | Auth login/logout/reset (EXEC-010/011), staff profiles with ADMIN/STAFF roles (EXEC-012), and server-side authorization with the RLS baseline (EXEC-013) are implemented and verified. Layouts and Admin seeding remain. |
 | 2 | Restaurant settings, tables, sessions | NOT STARTED | — | — |
 | 3 | Catalog and customer flow | NOT STARTED | — | — |
 | 4 | Voucher and order creation | NOT STARTED | — | — |
@@ -48,7 +48,7 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 
 - [x] Supabase Auth login/logout/reset. — EXEC-010; verified 2026-12-22T11:21:32.074+07:00. Scope: `src/app/(auth)/`, `src/app/auth/callback/`, `src/app/account/`, `src/lib/auth/`, `src/proxy.ts`, `src/components/ui/{input,label}.tsx`, `supabase/config.jsonc`, auth tests, `LOCAL_DEVELOPMENT.md`. Commit `2a8c1bf`. Reopened by EXEC-011 (login showed a separate rate-limit message); fixed and re-verified 2026-12-22T11:25:07.742+07:00.
 - [x] Staff profile and roles ADMIN/STAFF. — EXEC-012; verified 2026-12-22T11:33:37.349+07:00. Scope: `supabase/migrations/20261222042957_staff_profiles.sql`, `supabase/tests/staff_profiles.test.sql`, `src/lib/supabase/database.types.ts`, typed `src/lib/supabase/{server,browser}.ts`, `src/lib/auth/profile.ts`, `src/components/auth/access-denied.tsx`, `src/app/account/page.tsx`, `src/tests/staff-profile.test.ts`, `LOCAL_DEVELOPMENT.md`. `GET /api/v1/staff/profile` deferred (approved) to the Staff layout/profile page task.
-- [ ] Server-side authorization and RLS baseline.
+- [x] Server-side authorization and RLS baseline. — EXEC-013; verified 2026-12-22T11:43:06.525+07:00. Scope: `supabase/migrations/20261222044016_rls_baseline.sql`, `supabase/tests/rls_baseline.test.sql`, `src/lib/auth/authorization.ts`, `src/components/auth/forbidden.tsx`, `src/tests/authorization.test.ts`, `SECURITY.md`, `LOCAL_DEVELOPMENT.md`.
 - [ ] Admin/Staff layouts and navigation.
 - [ ] Seed first Admin securely.
 
@@ -448,6 +448,60 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Result:** The `staff_profiles` table and the ADMIN/STAFF roles exist, with RLS restricting browser sessions to reading their own row. Protected pages re-check the profile on every request, so an inactive or missing profile gets "Akses ditolak" immediately.
 - **Blockers / risks:** None. Auth users without a profile are denied until an Admin provisions one (intended). The profile email is a copy of the Auth email and is not synchronized (email changes are not supported in V1). Staff management, self-demotion and last-Admin rules, and audit logging stay in Phase 7.
 - **Next action:** With approval, push `phase-1-auth`. Then, with approval, plan "Server-side authorization and RLS baseline".
+
+### EXEC-013 — Server-side authorization and RLS baseline
+
+- **Start:** 2026-12-22T11:38:58.855+07:00
+- **End:** 2026-12-22T11:43:20.433+07:00
+- **Phase / task:** Phase 1 — Auth, roles, and shell / Server-side authorization and RLS baseline
+- **Objective:** Pre-implementation review and plan for reusable server-side role guards (pages, Route Handlers, Server Actions) and the database RLS baseline (active-staff/admin helper functions, deny-by-default privileges, RLS coverage test). Implementation only after approval.
+- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Plan approval:** 2026-12-22T11:40:14.665+07:00. The user approved the plan with three choices: wrong-role pages show a forbidden view with no data; deny-by-default privileges apply to future `public` tables and functions; API errors use the codes `UNAUTHENTICATED` (401) and `FORBIDDEN` (403).
+- **Initial Git branch / commit:** `phase-1-auth` / `417a921` (local, not pushed)
+- **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserve); ~18 files differ only in line endings.
+- **Relevant checklist:** Phase 1 item "Server-side authorization and RLS baseline".
+- **Changed files:**
+  - New: `supabase/migrations/20261222044016_rls_baseline.sql`.
+    - A `private` schema (usage granted to `authenticated` only) with the helpers `current_staff_role()`, `is_active_staff()`, and `is_active_admin()`.
+    - The helpers are `SECURITY DEFINER` with an empty pinned `search_path`, read only the caller's active profile, and are executable by `authenticated` only.
+    - Default privileges for `postgres` in `public` revoke all from `anon` and `authenticated` on tables, sequences, and functions. Execute on functions is revoked from `PUBLIC` globally.
+  - New: `supabase/tests/rls_baseline.test.sql` (27 pgTAP assertions).
+  - New: `src/lib/auth/authorization.ts` (server-only).
+    - `ANY_STAFF_ROLE` and `ADMIN_ONLY`.
+    - `requireRole()` for pages: returns `authorized`, `denied`, or `forbidden`; redirects to login when signed out.
+    - `authorizeStaff()` for Route Handlers and Server Actions: returns 401 `UNAUTHENTICATED` or 403 `FORBIDDEN`.
+    - `authorizationErrorResponse()` builds a no-store JSON error envelope.
+  - New: `src/components/auth/forbidden.tsx` (wrong-role view).
+  - New: `src/tests/authorization.test.ts` (10 tests).
+  - Modified: `docs/01-architecture/SECURITY.md` (guards, helpers, deny-by-default rule).
+  - Modified: `docs/01-architecture/LOCAL_DEVELOPMENT.md` (migration rule for grants and policies).
+  - Modified: this file.
+- **Database:** The migration was applied to the LOCAL stack only with `npx --no-install supabase migration up` (2026-12-22T11:40:52.874+07:00 → 11:40:55.254+07:00, exit 0). Checked before applying: the default privileges of `postgres` in `public` granted all to `anon` and `authenticated`. After applying, only `postgres` and `service_role` remain. No reset and no hosted access. The stack was stopped afterwards (data volume kept). Default privileges owned by `supabase_admin` are unchanged, because migrations run as `postgres`.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Integration (DB / RLS, development run) | `npx --no-install supabase test db` | 2026-12-22T11:41:24.362+07:00 | 2026-12-22T11:41:27.875+07:00 | PASS | 2 files, 47/47 (27 baseline + 20 staff_profiles). |
+| Integration (DB / RLS) | `npx --no-install supabase test db` | 2026-12-22T11:42:32.524+07:00 | 2026-12-22T11:42:36.198+07:00 | PASS | 47/47. |
+| Unit | `npx --no-install vitest run src/tests/authorization.test.ts src/tests/staff-profile.test.ts --reporter=verbose` | 2026-12-22T11:42:36.205+07:00 | 2026-12-22T11:42:40.497+07:00 | PASS | 2 files, 17/17. |
+| Full test | `npm run test:run` | 2026-12-22T11:42:40.497+07:00 | 2026-12-22T11:42:45.016+07:00 | PASS | 9 files, 65/65. |
+| Lint | `npm run lint` | 2026-12-22T11:42:45.017+07:00 | 2026-12-22T11:42:51.213+07:00 | PASS | — |
+| Typecheck | `npm run typecheck` | 2026-12-22T11:42:51.214+07:00 | 2026-12-22T11:42:55.138+07:00 | PASS | — |
+| Build | `npm run build` | 2026-12-22T11:42:55.138+07:00 | 2026-12-22T11:43:04.198+07:00 | PASS | Includes `format:check`. |
+| Migration status | `npx --no-install supabase migration list` | 2026-12-22T11:43:04.198+07:00 | 2026-12-22T11:43:06.525+07:00 | PASS | Both local migrations are applied. |
+| Manual browser smoke | — | — | — | NOT APPLICABLE | No route uses the guards yet; they will be wired into the Admin/Staff layouts task. |
+
+- **Result:**
+  - Reusable server-side role guards exist for pages, Route Handlers, and Server Actions. Every call re-checks the active profile in the database.
+  - The database has hardened helper functions that later RLS policies can use, plus deny-by-default privileges for new `public` objects.
+  - An RLS coverage test fails whenever a `public` table lacks RLS.
+- **Blockers / risks:**
+  - None blocking.
+  - Future migrations must grant access explicitly; the coverage test and feature tests will catch any that are missing.
+  - The guards are not yet used by any route. That wiring happens in the layouts task.
+  - Hosted projects get the same defaults when this migration is deployed.
+- **Next action:** Get the user's approval for the EXEC-013 commit. Then, with approval, plan "Admin/Staff layouts and navigation".
 
 <!--
 Copy this template for each subsequent execution:

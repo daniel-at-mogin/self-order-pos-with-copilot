@@ -19,6 +19,9 @@
 - Admin-only analytics and management routes.
 - RLS enabled on Supabase tables. Do not rely on hidden UI as access control.
 - Service role key only on server; never expose to browser.
+- Server guards live in `src/lib/auth/authorization.ts`. Pages and layouts call `requireRole(...)`: signed-out users are redirected to `/login`, a missing or inactive profile renders "Akses ditolak", and a role mismatch renders a forbidden view with no page data. Route Handlers and Server Actions call `authorizeStaff(...)`, which returns `401 UNAUTHENTICATED` without a session and `403 FORBIDDEN` for an inactive profile or a wrong role. Both re-read the active profile from the database on every call.
+- RLS policies use `private.current_staff_role()`, `private.is_active_staff()`, and `private.is_active_admin()`. These `SECURITY DEFINER` helpers pin an empty `search_path`, read only the caller's active `staff_profiles` row, ignore JWT role claims, and are executable by `authenticated` only. The `private` schema is not exposed through the Data API.
+- Deny by default: tables, sequences, and functions that migrations create in `public` get no automatic grants for `anon` or `authenticated`, and new functions are not executable by `PUBLIC`. Every migration must enable RLS, add explicit policies, and grant only the privileges it needs. `supabase/tests/rls_baseline.test.sql` fails if any `public` table lacks RLS.
 
 ## 3. Customer order access
 
