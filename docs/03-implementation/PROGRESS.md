@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 2 — Restaurant settings, tables, sessions
-- **Current task:** Temporary close/reopen and customer-facing state — EXEC-019 (branch `phase-2-settings`; implemented and verified, awaiting commit approval)
+- **Current task:** Temporary close/reopen and customer-facing state — EXEC-019 (branch `phase-2-settings`; committed `87200d0`)
 - **Overall status:** IN PROGRESS
 - **Last updated:** 2026-12-23T12:41:49.284+07:00 (EXEC-019)
-- **Next action:** With approval, commit EXEC-019. Then, with approval, push `phase-2-settings` and plan the remaining Phase 2 task (table sessions).
+- **Next action:** With approval, push `phase-2-settings` and plan the remaining Phase 2 task (table sessions).
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -803,14 +803,15 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
   - Local Supabase stack stopped at the end of this execution.
 - **Result:** Admin table management with permanent QR codes, retired-number protection, atomic audit entries, PNG QR, and multi-page PDF, verified at DB, API, UI, and rendered-PDF levels.
 - **Commit:** `e19b77e` — `feat: add table management with stable QR codes and PDF export`. This hash note is a follow-up PROGRESS edit made after the commit, so it is not in `e19b77e` itself.
-- **Next action:** With approval, commit EXEC-019. Then, with approval, push `phase-2-settings` and plan the remaining Phase 2 task (table sessions).
+- **Next action:** With approval, push `phase-2-settings`. Then, with approval, plan the next Phase 2 task (table sessions).
+
 ### EXEC-019 — Temporary close/reopen and customer-facing state
 
 - **Start:** 2026-12-23T12:25:01.678+07:00
 - **End:** 2026-12-23T12:41:49.284+07:00
 - **Phase / task:** Phase 2 — Restaurant settings, tables, sessions / Temporary close/reopen and customer-facing state
 - **Objective:** Admin temporary close (with reason) and reopen, automatic reset at the next opening time, audit entries, and a sanitized customer-facing restaurant status. Implementation only after approval.
-- **Status:** COMPLETED (commit pending user approval)
+- **Status:** COMPLETED
 - **Approved decisions (user, 2026-12-23):** include `restaurant_settings`, `GET/PUT /admin/settings/operating-hours`, and the `/admin/operating-hours` page; unconfigured hours resolve to `OUTSIDE_HOURS` (cannot order) and temporary close returns `409 OPERATING_HOURS_NOT_CONFIGURED`; repeated close returns `409 ALREADY_TEMPORARILY_CLOSED` and reopen while open returns `409 NOT_TEMPORARILY_CLOSED`; reason codes `OUT_OF_STOCK|OPERATIONAL_ISSUE|EMERGENCY|OTHER` (`reasonOther` required only for `OTHER`, max 200 chars); lazy auto-reset via stored `temporary_close_until` = next opening; audit actions `OPERATING_HOURS_UPDATED`, `RESTAURANT_TEMPORARILY_CLOSED`, `RESTAURANT_REOPENED`; status badge also shown on `/admin`; no customer page (Phase 3).
 - **Initial Git branch / commit:** `phase-2-settings` / `9e57b59` (local, not pushed)
 - **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserve; not part of this execution).
@@ -841,7 +842,9 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Behavior:** Admin sets one daily schedule; temporary close requires a reason, lasts until the next opening, and lapses automatically; reopen requires UI confirmation; every effective change is audited atomically. `resolveRestaurantStatus` returns `OPEN`/`TEMPORARILY_CLOSED`/`OUTSIDE_HOURS` with `canOrder` for reuse by the Phase 3 catalog and Phase 4 ordering. Customers can read the sanitized `restaurant_public_status` (anon RLS, Realtime).
 - **Not in scope:** customer catalog/order page (Phase 3); order blocking and payment-window enforcement (Phase 4); the session task (still not started), so Phase 2 remains IN PROGRESS.
 - **Known risk:** SQL `private.next_opening_after` and TS `getNextOpeningAt` duplicate logic; both are tested against the same fixtures.
-- **Next action:** With approval, commit; then, with approval, push `phase-2-settings` and plan the session task.
+- **Commit:** `87200d0` `feat: add operating hours and temporary close` (approved by the user; verified with `git log -1 --oneline` at 2026-12-23T12:42:47.534+07:00). Local Supabase stack stopped after verification.
+- **Correction:** `87200d0` accidentally rewrote EXEC-018's historical Next action line through a shared-text replacement; the follow-up docs commit restores the original wording.
+- **Next action:** With approval, push `phase-2-settings` and plan the session task.
 <!--
 Copy this template for each subsequent execution:
 
