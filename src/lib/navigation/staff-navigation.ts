@@ -78,7 +78,7 @@ export const ADMIN_NAV: readonly NavGroup[] = [
         label: "Meja",
         href: "/admin/tables",
         icon: Armchair,
-        available: false,
+        available: true,
       },
       {
         label: "Kategori & Menu",

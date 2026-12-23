@@ -52,6 +52,17 @@ Errors use appropriate HTTP status and stable error codes; never leak provider s
 - `GET /admin/audit-logs`.
 - `GET /admin/tables/qr-pdf` and individual QR download.
 
+### Tables (implemented in Phase 2)
+
+All routes require an active Admin (401 `UNAUTHENTICATED`, 403 `FORBIDDEN`) and respond with `Cache-Control: private, no-store`. Table DTO: `{ id, tableCode, tableNumber, label, isActive, orderUrl, createdAt, updatedAt }`, where `orderUrl` is `<APP_BASE_URL>/order/<tableCode>` and `label` is `Meja NN`.
+
+- `GET /admin/tables` — `{ tables: TableDto[] }` ordered by table number.
+- `POST /admin/tables` — body `{ tableNumber }` (integer 1–999; unknown fields such as `tableCode` are rejected). `201 { table }`. The server generates the permanent UUIDv4 `tableCode`.
+- `PATCH /admin/tables/{id}` — body `{ tableNumber?, isActive? }` (at least one). `200 { table }`. Renumbering keeps the `tableCode`; the old number is retired and can never be reused. There is no delete endpoint.
+- `GET /admin/tables/{id}/qr` — PNG of the order URL for an active table (`qr-meja-NN.png`); `409 TABLE_INACTIVE` for inactive tables.
+- `GET /admin/tables/qr-pdf` — A4 PDF with one page per active table (`qr-meja.pdf`); `409 NO_ACTIVE_TABLES` when none are active.
+- Errors: `422 VALIDATION_ERROR` (invalid body/number/id, malformed JSON), `404 TABLE_NOT_FOUND`, `409 TABLE_NUMBER_UNAVAILABLE` (number in use or retired), `500 INTERNAL_ERROR`. Each create/update writes a `TABLE_CREATED`/`TABLE_UPDATED` audit entry in the same transaction.
+
 ## API behavior
 
 - Validate all request bodies, params, and query strings.

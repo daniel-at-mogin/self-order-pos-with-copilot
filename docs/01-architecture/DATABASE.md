@@ -10,13 +10,15 @@ Use UUID primary keys, `timestamptz` for instants, `NUMERIC(precision,0)` or int
 - `audit_logs`: actor staff ID, action, entity type/id, before/after JSONB, metadata JSONB, created_at. Append-only from application UI.
 
 ### Restaurant configuration
-- `dining_tables`: stable UUID, immutable random UUIDv4 `table_code`/QR identifier, `table_number`, active flag, timestamps. Number unique and never reused after retirement.
+- `dining_tables`: stable UUID, immutable random UUIDv4 `table_code`/QR identifier, `table_number` (integer 1–999), active flag, timestamps. Number unique and never reused after retirement.
+  - `dining_table_numbers` registry (primary key `table_number`, `table_id`, `assigned_at`, `retired_at`) records every number ever assigned via trigger; renumbering retires the old number, so it can never be reused by any table. Deactivation does not retire a number.
+  - Triggers reject `table_code`/`id` changes and hard deletes of tables and registry rows. Clients have no direct write grants; active Admins read `dining_tables` through RLS and write through `public.admin_create_dining_table(p_table_number)` / `public.admin_update_dining_table(p_id, p_table_number, p_is_active)`. These SECURITY DEFINER RPCs check `private.is_active_admin()`, raise `FORBIDDEN` (42501), `INVALID_TABLE_NUMBER` (22023), `TABLE_NOT_FOUND` (P0002), or `TABLE_NUMBER_UNAVAILABLE` (23505), and write `TABLE_CREATED`/`TABLE_UPDATED` audit rows (before/after row JSON) in the same transaction. A no-op update writes no audit row.
 - `restaurant_settings`: singleton config with `timezone='Asia/Jakarta'`, one opening/closing time used every day, temporary close state/reason, updated_by. Null hours mean the schedule is not configured yet.
 - `restaurant_public_status`: sanitized, trigger-maintained projection of public opening/temporary-closure fields. It contains no staff identifiers and is published to Realtime for the customer catalog.
 - `catalog_change_notices`: a sanitized revision counter published to Realtime; catalog mutations increment it so public clients can refetch only currently visible rows without receiving inactive record payloads.
 - `api_rate_limits`: short-lived request counters keyed by SHA-256 fingerprints; table access is restricted to a server-only atomic rate-limit RPC.
 - `table_sessions`: table_id, started_at, expires_at, closed_at, status. Enforce at most one active session per table with partial unique index. Initial expiry is 60 minutes; only valid order/payment activity may extend it.
-- `audit_logs`: append-only administrative event records; Phase 2 writes settings and table mutations, while the UI is planned for Phase 7.
+- `audit_logs`: append-only administrative event records; Phase 2 writes settings and table mutations, while the UI is planned for Phase 7. Implemented with nullable `actor_staff_id` (FK `staff_profiles`, restrict), `action` (`UPPER_SNAKE`), `entity_type` (`lower_snake`), `entity_id`, `before`/`after`/`metadata` JSONB, `created_at`; indexed by `created_at` and `(entity_type, entity_id)`. A trigger rejects updates/deletes, and clients have no grants until the Phase 7 read UI.
 - Phase 7 Admin cancellation, Staff account changes, and successful login/logout events append audit records. Admin cancellation updates the order, payment attempts, voucher reservation, and audit log in one RPC transaction.
 - Phase 7 analytics are exposed through bounded, Admin-checked aggregate RPCs; source orders are filtered by `operational_date` and paid status.
 

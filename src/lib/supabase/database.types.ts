@@ -34,6 +34,109 @@ export type Database = {
   };
   public: {
     Tables: {
+      audit_logs: {
+        Row: {
+          action: string;
+          actor_staff_id: string | null;
+          after: Json | null;
+          before: Json | null;
+          created_at: string;
+          entity_id: string | null;
+          entity_type: string;
+          id: string;
+          metadata: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_staff_id?: string | null;
+          after?: Json | null;
+          before?: Json | null;
+          created_at?: string;
+          entity_id?: string | null;
+          entity_type: string;
+          id?: string;
+          metadata?: NonNullable<Json>;
+        };
+        Update: {
+          action?: string;
+          actor_staff_id?: string | null;
+          after?: Json | null;
+          before?: Json | null;
+          created_at?: string;
+          entity_id?: string | null;
+          entity_type?: string;
+          id?: string;
+          metadata?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_staff_id_fkey";
+            columns: ["actor_staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dining_table_numbers: {
+        Row: {
+          assigned_at: string;
+          retired_at: string | null;
+          table_id: string;
+          table_number: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_at?: string;
+          retired_at?: string | null;
+          table_id: string;
+          table_number: number;
+        };
+        Update: {
+          assigned_at?: string;
+          retired_at?: string | null;
+          table_id?: string;
+          table_number?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dining_table_numbers_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "dining_tables";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dining_tables: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          table_code: string;
+          table_number: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          table_code?: string;
+          table_number: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          table_code?: string;
+          table_number?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       staff_profiles: {
         Row: {
           auth_user_id: string;
@@ -73,7 +176,40 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      admin_create_dining_table: {
+        Args: { p_table_number: number };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          table_code: string;
+          table_number: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "dining_tables";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_update_dining_table: {
+        Args: { p_id: string; p_is_active?: boolean; p_table_number?: number };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          table_code: string;
+          table_number: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "dining_tables";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
       staff_role: "ADMIN" | "STAFF";

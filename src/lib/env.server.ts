@@ -23,3 +23,17 @@ export function getServerEnv() {
 
   return { ...publicEnv, ...result.data };
 }
+
+const appBaseUrlSchema = z.url({ protocol: /^https?$/ });
+
+/**
+ * Public origin used in printed table QR codes. Kept separate from
+ * getServerEnv so QR features do not require provider credentials.
+ */
+export function getAppBaseUrl(): string {
+  const result = appBaseUrlSchema.safeParse(process.env.APP_BASE_URL);
+  if (!result.success) {
+    throw new Error("Invalid server environment: APP_BASE_URL");
+  }
+  return result.data.replace(/\/+$/, "");
+}

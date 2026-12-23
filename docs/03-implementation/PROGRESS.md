@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 2 — Restaurant settings, tables, sessions
-- **Current task:** Restaurant hours and timezone utilities — EXEC-017 (branch `phase-2-settings`; committed `06c26a3`)
+- **Current task:** Table CRUD, stable QR URL/code, PDF downloads — EXEC-018 (branch `phase-2-settings`; commit pending approval)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-23T11:43:06.454+07:00 (EXEC-017)
-- **Next action:** With approval, push `phase-2-settings`. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
+- **Last updated:** 2026-12-23T12:17:38.804+07:00 (EXEC-018)
+- **Next action:** With approval, commit EXEC-018 and push `phase-2-settings`. Then, with approval, plan the next Phase 2 task (table sessions).
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -20,7 +20,7 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 |---|---|---|---|---|
 | 0 | Foundation | IN PROGRESS | — | All listed Phase 0 tasks verified (Supabase clients item verified by EXEC-010); the planning item is still `[~]`, so the phase stays open pending user confirmation. |
 | 1 | Auth, roles, and shell | COMPLETED | 2026-12-23T11:43:06.454+07:00 | All 5 tasks verified (EXEC-010 to EXEC-016) and merged to `master` via PR #2 (`b9a668b`). Marked COMPLETED with user approval in EXEC-017. |
-| 2 | Restaurant settings, tables, sessions | IN PROGRESS | — | Hours and timezone utilities done (EXEC-017). Table CRUD/QR, sessions, and temporary close remain. |
+| 2 | Restaurant settings, tables, sessions | IN PROGRESS | — | Hours and timezone utilities done (EXEC-017). Table CRUD/QR/PDF done (EXEC-018). Sessions and temporary close remain. |
 | 3 | Catalog and customer flow | NOT STARTED | — | — |
 | 4 | Voucher and order creation | NOT STARTED | — | — |
 | 5 | Payments | NOT STARTED | — | — |
@@ -55,7 +55,7 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 ### Phase 2 — Restaurant settings, tables, sessions
 
 - [x] Restaurant hours and timezone utilities. — EXEC-017, completed 2026-12-23T11:43:06.454+07:00 (`src/lib/time/jakarta.ts`, `src/lib/time/operating-hours.ts`, `src/tests/operating-hours.test.ts`, `BUSINESS_RULES.md`).
-- [ ] Table CRUD, stable QR URL/code, PDF downloads.
+- [x] Table CRUD, stable QR URL/code, PDF downloads. — EXEC-018, 2026-12-23T12:17:38.804+07:00. Affected: `supabase/migrations/20261223045352_dining_tables.sql`, `src/modules/tables/`, `src/app/api/v1/admin/tables/`, `src/app/admin/tables/`.
 - [ ] Session creation/join/expiry and concurrency constraints.
 - [ ] Temporary close/reopen and customer-facing state.
 
@@ -739,6 +739,70 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Result:** Tested Asia/Jakarta and operating-hours utilities ready for the settings, temporary close, session, order, and kitchen archive tasks.
 - **Commit:** `06c26a3` — `feat: add Asia/Jakarta time and operating-hours utilities`. This hash note is a follow-up PROGRESS edit made after the commit, so it is not in `06c26a3` itself.
 - **Next action:** With approval, push `phase-2-settings`. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
+
+### EXEC-018 — Table CRUD, stable QR URL/code, PDF downloads
+
+- **Start:** 2026-12-23T11:49:14.539+07:00
+- **End:** 2026-12-23T12:17:38.804+07:00
+- **Phase / task:** Phase 2 — Restaurant settings, tables, sessions / Table CRUD, stable QR URL/code, PDF downloads
+- **Objective:** Admin table management (add, edit number, activate/deactivate) with permanent UUIDv4 QR codes, retired-number protection, audit entries, individual QR download, and an all-active-tables QR PDF.
+- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Initial Git branch / commit:** `phase-2-settings` / `4b717e6` (local, not pushed)
+- **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserved; not part of this execution).
+- **Relevant checklist:** Phase 2 item "Table CRUD, stable QR URL/code, PDF downloads".
+- **Review notes:** PRD/BUSINESS_RULES (stable QR, table numbers unique and never reused after retirement, inactive tables cannot order), DATABASE.md `dining_tables`/`audit_logs`, API_SPEC Admin tables and QR PDF, ARCHITECTURE §3–§5 (thin routes, atomic table change + audit), TESTING.md.
+- **Approved decisions (ask_user, 2026-12-23):**
+  - Table number is an integer 1–999.
+  - "Retired" means a number previously assigned to a table that was renumbered; it can never be reused. Deactivation keeps the number.
+  - QR base URL comes from the new server env `APP_BASE_URL`.
+  - No hard delete.
+  - Individual QR is a PNG for active tables only; the PDF has one active table per A4 page.
+  - New dependencies `qrcode`, `pdf-lib`, and dev dependency `@types/qrcode` (all MIT) are allowed.
+
+#### Implementation
+
+- Migration `20261223045352_dining_tables.sql`: `dining_tables` (server-generated UUIDv4 `table_code`, number check 1–999), `dining_table_numbers` registry with a trigger that retires the old number on renumber, append-only `audit_logs`, guard triggers (no delete, no `id`/`table_code`/`created_at` change, no audit update/delete), SECURITY DEFINER RPCs `admin_create_dining_table` / `admin_update_dining_table` that check the active Admin, write the audit row in the same transaction, and map errors to stable SQLSTATEs. RLS: active Admin read-only on `dining_tables`; no client grants on the registry or audit log.
+- `supabase/tests/dining_tables.test.sql`: 39 pgTAP assertions (grants/RLS, Staff/anon denial, create, duplicate, retired number, renumber keeps code, deactivate, guards, audit rows, no-op update).
+- `src/lib/supabase/database.types.ts` regenerated.
+- `src/modules/tables/` (`format`, `schemas`, `qr`, `service`, `http`): DTO, strict Zod validation (unknown fields like `tableCode` rejected), RPC error mapping, PNG QR (`qrcode`), A4 PDF (`pdf-lib`) with label, vector QR, hint, and URL.
+- Routes `GET/POST /api/v1/admin/tables`, `PATCH /api/v1/admin/tables/[id]`, `GET /api/v1/admin/tables/[id]/qr`, `GET /api/v1/admin/tables/qr-pdf`: active Admin only, `Cache-Control: private, no-store`.
+- Page `/admin/tables` (Admin only) with Server Actions for create, renumber, and activate/deactivate; QR/PDF links only for active tables. Navigation item "Meja" enabled.
+- `getAppBaseUrl()` in `src/lib/env.server.ts` (validated http/https origin, separate from `getServerEnv()`); `.env.example` adds `APP_BASE_URL`.
+- `src/tests/tables.test.ts`: 38 tests (node environment, needed by pdf-lib).
+- Fix during verification: the first full `npm run test:run` timed out on 2 PDF tests (5 s) because pdf-lib decoded the 768 px PNG per page in pure JS. The PDF now draws the QR as a vector path from the QR module matrix (same content and layout, sharper print). The table test file dropped from about 15.8 s to about 2 s.
+- PDF QR verification (scratch tooling outside the repo; log `files/exec018/qrverify/verify.log` in the session folder): a generated 999-table PDF had 999 pages; pages 1, 2, 3, and 999 were rendered with pdf.js and decoded with jsQR. Each decoded to its exact expected order URL and showed the matching `Meja NN` label. Result: QR VERIFY PASS.
+- Browser UI check (Playwright, temporary local Admin): create Meja 961, renumber to 962, renumber back to 961 rejected with the retired-number message, deactivate hides QR/PDF links. Temporary user and probe rows were removed from the local database afterwards.
+- Docs: API_SPEC (Tables section), DATABASE.md (`dining_tables`, registry, RPCs, `audit_logs`), LOCAL_DEVELOPMENT (`APP_BASE_URL`), RELEASE_RUNBOOK (staging `APP_BASE_URL` item).
+- Error codes `TABLE_INACTIVE` and `NO_ACTIVE_TABLES` (409) were added by this execution for QR on an inactive table and an empty PDF; documented in API_SPEC.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Database tests (pgTAP) | `npx --no-install supabase test db` | 2026-12-23T11:56:04.060+07:00 | 2026-12-23T11:56:15.812+07:00 | PASS | Files=4, Tests=101 (39 new). |
+| Integration test | `node files/exec018/integration-probe.mjs` (session folder; local Supabase + `next dev`) | 2026-12-23T12:04:42.078+07:00 | 2026-12-23T12:05:08.900+07:00 | PASS | 23/23: 401/403 boundaries, create/duplicate/validation/renumber/retired/deactivate/404, PNG, inactive QR 409, PDF page count, direct PostgREST insert denied, Staff reads 0 rows, audit log not client-readable, audit counts and actor. Ran before the vector-QR change; that change is covered by the unit tests and the QR decode check. |
+| Full test | `npm run test:run` | 2026-12-23T12:10:04.886+07:00 | 2026-12-23T12:10:58.397+07:00 | FAIL | 156/158: 2 PDF tests timed out (5 s) under the full parallel run. Fixed with the vector QR change. |
+| Lint | `npm run lint` | 2026-12-23T12:10:58.407+07:00 | 2026-12-23T12:11:31.810+07:00 | PASS | Superseded by the re-run below. |
+| Typecheck | `npm run typecheck` | 2026-12-23T12:11:31.810+07:00 | 2026-12-23T12:11:46.900+07:00 | PASS | Superseded by the re-run below. |
+| Build | `npm run build` | 2026-12-23T12:11:46.907+07:00 | 2026-12-23T12:12:50.705+07:00 | PASS | Superseded by the re-run below. |
+| Full test (re-run) | `npm run test:run` | 2026-12-23T12:15:32.843+07:00 | 2026-12-23T12:15:39.438+07:00 | PASS | 12 files, 158/158. |
+| Lint (re-run) | `npm run lint` | 2026-12-23T12:15:39.442+07:00 | 2026-12-23T12:15:49.061+07:00 | PASS | — |
+| Typecheck (re-run) | `npm run typecheck` | 2026-12-23T12:15:49.061+07:00 | 2026-12-23T12:15:55.147+07:00 | PASS | — |
+| Build (re-run) | `npm run build` | 2026-12-23T12:15:55.147+07:00 | 2026-12-23T12:16:08.622+07:00 | PASS | Includes `format:check` via prebuild. |
+| Database tests (re-run) | `npx --no-install supabase test db` | 2026-12-23T12:16:17.252+07:00 | 2026-12-23T12:16:22.087+07:00 | PASS | Files=4, Tests=101. |
+| Migration status | `npx --no-install supabase migration list --local` | 2026-12-23T12:16:22.137+07:00 | 2026-12-23T12:16:25.391+07:00 | PASS | 4 migrations applied locally, including `20261223045352`. |
+| Unit test | `npx --no-install vitest run src/tests/tables.test.ts` | 2026-12-23T12:16:48.162+07:00 | 2026-12-23T12:16:52.840+07:00 | PASS | 38/38. |
+| E2E | — | — | — | NOT APPLICABLE | No E2E script is configured in `package.json`. |
+
+- **Changed files:** `.env.example`, `package.json`, `package-lock.json`, `src/lib/env.server.ts`, `src/lib/navigation/staff-navigation.ts`, `src/lib/supabase/database.types.ts`, `supabase/migrations/20261223045352_dining_tables.sql` (new), `supabase/tests/dining_tables.test.sql` (new), `src/modules/tables/*` (new), `src/app/api/v1/admin/tables/**` (new), `src/app/admin/tables/*` (new), `src/tests/tables.test.ts` (new), `docs/01-architecture/API_SPEC.md`, `docs/01-architecture/DATABASE.md`, `docs/01-architecture/LOCAL_DEVELOPMENT.md`, `docs/01-architecture/RELEASE_RUNBOOK.md`, `docs/03-implementation/PROGRESS.md`.
+- **Known issues / remaining:**
+  - Staging/production must set `APP_BASE_URL` to the real origin before printing QR codes (RELEASE_RUNBOOK item added).
+  - The customer `/order/[tableCode]` page does not exist yet (Phase 3), so scanned QR URLs return 404 until then.
+  - Running `prettier` directly on `docs/` reformats unrelated history; docs are outside the `format` script scope and were left unformatted.
+  - Local Supabase stack stopped at the end of this execution.
+- **Result:** Admin table management with permanent QR codes, retired-number protection, atomic audit entries, PNG QR, and multi-page PDF, verified at DB, API, UI, and rendered-PDF levels.
+- **Commit:** Pending user approval.
+- **Next action:** With approval, commit and push `phase-2-settings`. Then, with approval, plan the next Phase 2 task (table sessions).
 <!--
 Copy this template for each subsequent execution:
 
