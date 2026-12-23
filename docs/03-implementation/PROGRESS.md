@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 2 — Restaurant settings, tables, sessions
-- **Current task:** Restaurant hours and timezone utilities — EXEC-017 (branch `phase-2-settings`; commit pending approval)
+- **Current task:** Restaurant hours and timezone utilities — EXEC-017 (branch `phase-2-settings`; committed `06c26a3`)
 - **Overall status:** IN PROGRESS
 - **Last updated:** 2026-12-23T11:43:06.454+07:00 (EXEC-017)
-- **Next action:** Approve the EXEC-017 commit. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
+- **Next action:** With approval, push `phase-2-settings`. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -683,14 +683,15 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Not included:** `docs/TEMPLATE_PROMPT.md` (user change).
 - **Known issues / remaining:** The bootstrap function remains installed but is inert once any ADMIN exists. Staff management (invite flow, role/status changes, last-Admin and self-demotion rules, audit) is a later task. Local stack stopped with data kept.
 - **Result:** First Admin can be bootstrapped once, securely, in local and hosted environments through a documented procedure.
-- **Next action:** Approve the EXEC-017 commit. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
+- **Next action:** With approval, push `phase-1-auth` and close out Phase 1 (all Phase 1 tasks checked). Do not start Phase 2 without approval.
+
 ### EXEC-017 — Restaurant hours and timezone utilities
 
 - **Start:** 2026-12-23T11:37:22.757+07:00
 - **End:** 2026-12-23T11:43:06.454+07:00
 - **Phase / task:** Phase 2 — Restaurant settings, tables, sessions / Restaurant hours and timezone utilities
 - **Objective:** Asia/Jakarta time and daily operating-hours utilities (open state, operational date, next opening, current period, overnight schedules).
-- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Status:** COMPLETED (implemented, verified, and committed as `06c26a3` on `phase-2-settings` with user approval)
 - **Initial Git branch / commit:** `master` / `b9a668b` (PR #2 merge of `phase-1-auth`). Work branch `phase-2-settings` created from it with approval.
 - **Initial worktree:** clean.
 - **Relevant checklist:** Phase 2 item "Restaurant hours and timezone utilities".
@@ -734,7 +735,8 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
   - The 49 line-ending-only working-copy entries still show as `M` in `git status` with no content diff.
   - If later SQL code (for example the Phase 4 order RPC) re-implements operational date or open state, it needs parity tests with these utilities.
 - **Result:** Tested Asia/Jakarta and operating-hours utilities ready for the settings, temporary close, session, order, and kitchen archive tasks.
-- **Next action:** Approve the EXEC-017 commit. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
+- **Commit:** `06c26a3` — `feat: add Asia/Jakarta time and operating-hours utilities`. This hash note is a follow-up PROGRESS edit made after the commit, so it is not in `06c26a3` itself.
+- **Next action:** With approval, push `phase-2-settings`. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
 <!--
 Copy this template for each subsequent execution:
 
