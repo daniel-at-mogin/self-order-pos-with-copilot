@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 2 — Restaurant settings, tables, sessions
-- **Current task:** Table CRUD, stable QR URL/code, PDF downloads — EXEC-018 (branch `phase-2-settings`; committed `e19b77e`)
+- **Current task:** Temporary close/reopen and customer-facing state — EXEC-019 (branch `phase-2-settings`; implemented and verified, awaiting commit approval)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-23T12:17:38.804+07:00 (EXEC-018)
-- **Next action:** With approval, push `phase-2-settings`. Then, with approval, plan the next Phase 2 task (table sessions).
+- **Last updated:** 2026-12-23T12:41:49.284+07:00 (EXEC-019)
+- **Next action:** With approval, commit EXEC-019. Then, with approval, push `phase-2-settings` and plan the remaining Phase 2 task (table sessions).
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -57,7 +57,7 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 - [x] Restaurant hours and timezone utilities. — EXEC-017, completed 2026-12-23T11:43:06.454+07:00 (`src/lib/time/jakarta.ts`, `src/lib/time/operating-hours.ts`, `src/tests/operating-hours.test.ts`, `BUSINESS_RULES.md`).
 - [x] Table CRUD, stable QR URL/code, PDF downloads. — EXEC-018, 2026-12-23T12:17:38.804+07:00. Affected: `supabase/migrations/20261223045352_dining_tables.sql`, `src/modules/tables/`, `src/app/api/v1/admin/tables/`, `src/app/admin/tables/`.
 - [ ] Session creation/join/expiry and concurrency constraints.
-- [ ] Temporary close/reopen and customer-facing state.
+- [x] Temporary close/reopen and customer-facing state. — EXEC-019, completed 2026-12-23T12:41:49.284+07:00. Includes `restaurant_settings`, operating-hours GET/PUT, and `/admin/operating-hours` (deferred from EXEC-017).
 
 ## 4. Prompt execution log
 
@@ -803,7 +803,45 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
   - Local Supabase stack stopped at the end of this execution.
 - **Result:** Admin table management with permanent QR codes, retired-number protection, atomic audit entries, PNG QR, and multi-page PDF, verified at DB, API, UI, and rendered-PDF levels.
 - **Commit:** `e19b77e` — `feat: add table management with stable QR codes and PDF export`. This hash note is a follow-up PROGRESS edit made after the commit, so it is not in `e19b77e` itself.
-- **Next action:** With approval, push `phase-2-settings`. Then, with approval, plan the next Phase 2 task (table sessions).
+- **Next action:** With approval, commit EXEC-019. Then, with approval, push `phase-2-settings` and plan the remaining Phase 2 task (table sessions).
+### EXEC-019 — Temporary close/reopen and customer-facing state
+
+- **Start:** 2026-12-23T12:25:01.678+07:00
+- **End:** 2026-12-23T12:41:49.284+07:00
+- **Phase / task:** Phase 2 — Restaurant settings, tables, sessions / Temporary close/reopen and customer-facing state
+- **Objective:** Admin temporary close (with reason) and reopen, automatic reset at the next opening time, audit entries, and a sanitized customer-facing restaurant status. Implementation only after approval.
+- **Status:** COMPLETED (commit pending user approval)
+- **Approved decisions (user, 2026-12-23):** include `restaurant_settings`, `GET/PUT /admin/settings/operating-hours`, and the `/admin/operating-hours` page; unconfigured hours resolve to `OUTSIDE_HOURS` (cannot order) and temporary close returns `409 OPERATING_HOURS_NOT_CONFIGURED`; repeated close returns `409 ALREADY_TEMPORARILY_CLOSED` and reopen while open returns `409 NOT_TEMPORARILY_CLOSED`; reason codes `OUT_OF_STOCK|OPERATIONAL_ISSUE|EMERGENCY|OTHER` (`reasonOther` required only for `OTHER`, max 200 chars); lazy auto-reset via stored `temporary_close_until` = next opening; audit actions `OPERATING_HOURS_UPDATED`, `RESTAURANT_TEMPORARILY_CLOSED`, `RESTAURANT_REOPENED`; status badge also shown on `/admin`; no customer page (Phase 3).
+- **Initial Git branch / commit:** `phase-2-settings` / `9e57b59` (local, not pushed)
+- **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserve; not part of this execution).
+- **Relevant checklist:** Phase 2 item "Temporary close/reopen and customer-facing state". The earlier item "Session creation/join/expiry and concurrency constraints" is still not started; the user chose this task first.
+- **Review notes:** BUSINESS_RULES §10, API_SPEC (`GET/PUT /admin/settings/operating-hours`, `POST /admin/restaurant/temporary-close`, `POST /admin/restaurant/reopen`), DATABASE (`restaurant_settings`, `restaurant_public_status`), TESTING (temporary close requires a reason, resets at the next opening, is audit logged). `restaurant_settings` and the operating-hours API/page were deferred by EXEC-017 and do not exist yet. The customer catalog is Phase 3.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Migration apply | `npx --no-install supabase migration up` | not captured | not captured | PASS | Applied `20261223052814_restaurant_settings.sql` locally; timestamps were not recorded at run time. Confirmed by the timed migration list below. |
+| Database tests (pgTAP) | `npx --no-install supabase test db` | 2026-12-23T12:39:11.674+07:00 | 2026-12-23T12:39:16.745+07:00 | PASS | 5 files, 156 assertions (55 new in `restaurant_settings.test.sql`). Earlier untimed authoring runs failed on test-file issues (private helper called as `authenticated`; plan count 54 vs 55); both fixed in the test file. |
+| Unit / component tests | `npm run test:run` | 2026-12-23T12:37:22.560+07:00 | 2026-12-23T12:37:31.915+07:00 | PASS | 13 files, 185 tests (27 new in `src/tests/restaurant.test.ts`). |
+| Lint | `npm run lint` | 2026-12-23T12:37:31.919+07:00 | 2026-12-23T12:37:48.110+07:00 | PASS (1 warning) | `_prev` unused in `reopenAction`; fixed by removing the parameter. |
+| Typecheck | `npm run typecheck` | 2026-12-23T12:37:48.110+07:00 | 2026-12-23T12:38:00.202+07:00 | PASS | Run after `npx --no-install next typegen`. |
+| Lint (re-run) | `npm run lint` | 2026-12-23T12:38:15.696+07:00 | 2026-12-23T12:38:29.631+07:00 | PASS | 0 problems. |
+| Typecheck (re-run) | `npm run typecheck` | 2026-12-23T12:38:29.632+07:00 | 2026-12-23T12:38:37.865+07:00 | PASS | — |
+| Unit / component tests (re-run, full suite) | `npm run test:run` | 2026-12-23T12:38:37.865+07:00 | 2026-12-23T12:38:47.093+07:00 | PASS | 13 files, 185 tests. |
+| Production build | `npm run build` | 2026-12-23T12:38:54.064+07:00 | 2026-12-23T12:39:11.670+07:00 | PASS | `prebuild` `format:check` passed; new routes `/admin/operating-hours`, `/api/v1/admin/settings/operating-hours`, `/api/v1/admin/restaurant/temporary-close`, `/api/v1/admin/restaurant/reopen`. |
+| Migration list | `npx --no-install supabase migration list --local` | 2026-12-23T12:39:16.745+07:00 | 2026-12-23T12:39:19.582+07:00 | PASS | 5 migrations; all applied locally. |
+| Integration probe (run 1) | `node files/exec019/integration-probe.mjs` (session workspace) against local stack + `next dev` | 2026-12-23T12:35:56.415+07:00 | 2026-12-23T12:36:17.542+07:00 | FAIL (23/24) | Realtime check received 0 events. A standalone check (`realtime-check.mjs`) then received anon `UPDATE` events; Realtime logs showed the tenant connection initializing at the probe's start (cold start). No code change. |
+| Integration probe (run 2) | same | 2026-12-23T12:37:02.220+07:00 | 2026-12-23T12:37:12.203+07:00 | PASS (24/24) | API (401/403/409/422), Staff read-only, anon public status + Realtime, close until next opening, lazy reset, audit rows, pages. Settings restored; probe users and audit rows removed. |
+| E2E | — | — | — | NOT APPLICABLE | No E2E script is configured. |
+
+#### Result
+
+- **Changed files:** `supabase/migrations/20261223052814_restaurant_settings.sql`, `supabase/tests/restaurant_settings.test.sql`, `src/lib/supabase/database.types.ts` (regenerated), `src/lib/http/api-response.ts` (shared JSON helpers moved from the tables module), `src/modules/tables/http.ts` (re-exports them), `src/modules/restaurant/{status,schemas,service,http}.ts`, `src/app/api/v1/admin/settings/operating-hours/route.ts`, `src/app/api/v1/admin/restaurant/{temporary-close,reopen}/route.ts`, `src/app/admin/operating-hours/{page.tsx,actions.ts,action-state.ts,operating-hours-forms.tsx}`, `src/components/restaurant/restaurant-status-summary.tsx`, `src/app/admin/page.tsx` (status card), `src/lib/navigation/staff-navigation.ts` (Jam Operasional enabled), `src/tests/restaurant.test.ts`, `docs/00-product/BUSINESS_RULES.md`, `docs/01-architecture/API_SPEC.md`, `docs/01-architecture/DATABASE.md`, this file.
+- **Behavior:** Admin sets one daily schedule; temporary close requires a reason, lasts until the next opening, and lapses automatically; reopen requires UI confirmation; every effective change is audited atomically. `resolveRestaurantStatus` returns `OPEN`/`TEMPORARILY_CLOSED`/`OUTSIDE_HOURS` with `canOrder` for reuse by the Phase 3 catalog and Phase 4 ordering. Customers can read the sanitized `restaurant_public_status` (anon RLS, Realtime).
+- **Not in scope:** customer catalog/order page (Phase 3); order blocking and payment-window enforcement (Phase 4); the session task (still not started), so Phase 2 remains IN PROGRESS.
+- **Known risk:** SQL `private.next_opening_after` and TS `getNextOpeningAt` duplicate logic; both are tested against the same fixtures.
+- **Next action:** With approval, commit; then, with approval, push `phase-2-settings` and plan the session task.
 <!--
 Copy this template for each subsequent execution:
 

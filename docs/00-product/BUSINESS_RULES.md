@@ -156,6 +156,9 @@ Dokumen ini adalah sumber kebenaran aturan bisnis. Semua waktu menggunakan `Asia
 - Order number format `ORD-DDMMYYNNN`, tanggal berdasarkan operational date, sequence atomic; minimum 3 digit dan melebar di atas 999.
 - Admin dapat Tutup Restoran Sementara dengan reason: stok habis, gangguan operasional, darurat, lainnya (teks wajib untuk lainnya). Order baru diblokir; order existing tetap dapat dibayar.
 - Reopen perlu konfirmasi, tanpa reason. Order baru hanya dapat dibuat jika masih dalam jam reguler. Temporary close auto-reset pada opening time berikutnya.
+- Temporary close berakhir otomatis tepat pada opening time berikutnya setelah waktu penutupan (dihitung saat penutupan dan dihitung ulang bila jam operasional diubah); teks alasan lainnya maksimal 200 karakter. Tutup sementara dapat dilakukan di dalam maupun di luar jam operasional, tetapi hanya setelah jam operasional diatur.
+- Selama jam operasional belum diatur, status restoran adalah Di luar Jam Operasional tanpa next opening time dan order baru tidak dapat dibuat.
+- Menutup saat restoran sudah tutup sementara atau membuka kembali saat tidak sedang tutup sementara ditolak (konflik), bukan diperlakukan sebagai no-op.
 - Perubahan jam berlaku segera dan dicatat Audit Log.
 - Dashboard status: Buka, Tutup Sementara, Di luar Jam Operasional.
 - Catalog tetap terlihat saat tutup, tetapi tidak dapat menambah item/checkout. Temporary close menampilkan alasan; outside hours menampilkan next opening time.

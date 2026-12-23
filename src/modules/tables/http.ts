@@ -1,32 +1,24 @@
 import "server-only";
 
 import { getAppBaseUrl } from "@/lib/env.server";
+import { NO_STORE_HEADERS } from "@/lib/http/api-response";
 import { createErrorEnvelope } from "@/lib/http/error-envelope";
 import { logger } from "@/lib/logging/logger";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TableServiceError, type TableServiceContext } from "./service";
 
-export const NO_STORE_HEADERS = { "Cache-Control": "private, no-store" };
+export {
+  NO_STORE_HEADERS,
+  jsonSuccess,
+  readJsonBody,
+  validationErrorResponse,
+} from "@/lib/http/api-response";
 
 export async function createTableServiceContext(): Promise<TableServiceContext> {
   return {
     supabase: await createSupabaseServerClient(),
     baseUrl: getAppBaseUrl(),
   };
-}
-
-export function jsonSuccess(message: string, data: unknown, status = 200) {
-  return Response.json(
-    { status: "success", message, data },
-    { status, headers: NO_STORE_HEADERS },
-  );
-}
-
-export function validationErrorResponse(message: string) {
-  return Response.json(createErrorEnvelope("VALIDATION_ERROR", message), {
-    status: 422,
-    headers: NO_STORE_HEADERS,
-  });
 }
 
 export function tableErrorResponse(error: unknown) {
@@ -41,12 +33,4 @@ export function tableErrorResponse(error: unknown) {
     createErrorEnvelope("INTERNAL_ERROR", "Terjadi kesalahan. Coba lagi."),
     { status: 500, headers: NO_STORE_HEADERS },
   );
-}
-
-export async function readJsonBody(request: Request): Promise<unknown> {
-  try {
-    return await request.json();
-  } catch {
-    return undefined;
-  }
 }
