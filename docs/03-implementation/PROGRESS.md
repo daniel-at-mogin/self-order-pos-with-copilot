@@ -9,7 +9,7 @@
 - **Current task:** Categories/menus CRUD, image storage, active states, sorting — EXEC-021 (branch `phase-3-catalog`)
 - **Overall status:** IN PROGRESS
 - **Last updated:** 2026-12-23T13:15:12.550+07:00 (EXEC-021)
-- **Next action:** With approval, commit EXEC-021 on `phase-3-catalog`. Then, with approval, plan the next task (Phase 3 "Variants/add-ons and menu configuration editor", or the open Phase 2 session task).
+- **Next action:** With approval, push `phase-3-catalog` (EXEC-021 committed as `72214a7`). Then, with approval, plan the next task (Phase 3 "Variants/add-ons and menu configuration editor", or the open Phase 2 session task).
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -886,7 +886,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **End:** 2026-12-23T13:15:12.550+07:00
 - **Phase / task:** Phase 3 — Catalog and customer flow / Categories/menus CRUD, image storage, active states, sorting
 - **Objective:** Admin category and menu CRUD with active states, manual sorting, and menu photos in Supabase Storage. Implementation only after approval.
-- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Status:** COMPLETED (implemented and verified; committed with user approval as `72214a7 feat: add catalog categories and menus with image storage`, local, not pushed)
 - **Approved decisions (user, 2026-12-23):** plan approved; work on branch `phase-3-catalog`; drag-and-drop via `@dnd-kit` (new dependency); menu price is an integer Rp 1–99,999,999; category name 1–50 chars (trimmed, unique case-insensitive); menu name 1–100 chars (trimmed, not unique); description optional, max 500 chars (trimmed); menu photo removal allowed via `DELETE /admin/menus/{id}/image`; anonymous catalog read access and `catalog_change_notices` deferred to the "Public catalog" task.
 - **Initial Git branch / commit:** `master` / `7960c0e` (in sync with `origin/master`)
 - **Initial worktree:** clean.
@@ -920,7 +920,7 @@ Logs are kept in the agent session folder (`files/exec021/`), not in the reposit
 - **Housekeeping:** `npm run format` rewrote line endings (CRLF to LF) in 33 out-of-scope files with no content change; they were restored with `git checkout --` and are not part of this change.
 - **Not in scope:** anonymous/public catalog read, `catalog_change_notices` Realtime, the customer `/order/[tableCode]` page, variants/add-ons, and templates (later Phase 3 tasks).
 - **Known risks:** Storage cleanup of a replaced or deleted photo is best-effort after the database commit; a failed delete can leave an orphaned object (no user-visible effect). Order-history delete protection takes effect once `order_items` references menus in Phase 4.
-- **Next action:** With approval, commit on `phase-3-catalog`. Then, with approval, plan the next task.
+- **Next action:** With approval, push `phase-3-catalog`. Then, with approval, plan the next task.
 <!--
 Copy this template for each subsequent execution:
 
