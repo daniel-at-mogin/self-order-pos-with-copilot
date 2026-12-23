@@ -727,12 +727,14 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 | Format (working-copy line-ending fix) | `npm run format` | 2026-12-23T11:42:41.107+07:00 | 2026-12-23T11:42:42.910+07:00 | PASS | Rewrote the 49 files to LF on disk. `git diff --stat` shows no content change for them; they are not part of this commit. |
 | Build (attempt 2) | `npm run build` | 2026-12-23T11:42:43.922+07:00 | 2026-12-23T11:42:58.860+07:00 | PASS | Exit 0, including `format:check`. |
 | E2E | — | — | — | NOT APPLICABLE | No `test:e2e` script is configured. |
+| Working-tree resolution (post-commit) | `git hash-object --no-filters` per file vs `git rev-parse HEAD:<file>`; then `git add -- <the 49 paths>` | Not captured (this step was run without a start timestamp) | 2026-12-23T11:46:44.706+07:00 | PASS | All 49 files are byte-identical (LF) to their committed blobs; only the index stat cache was stale (CRLF size from checkout). Re-recording the stat staged nothing (`git diff --cached` empty). `git status` is now clean. Restoring with `git checkout` was rejected because it would rewrite CRLF and break `format:check` again. |
+| Format check (after resolution) | `npm run format:check` | 2026-12-23T11:46:44.706+07:00 | 2026-12-23T11:46:46.909+07:00 | PASS | Exit 0. |
 
 - **Security review:** No secrets, network, or database access. Pure functions; invalid input throws instead of producing a wrong time. Schemas validate untrusted `HH:MM` input for later server boundaries.
 - **Changed files:** `src/lib/time/jakarta.ts` (new), `src/lib/time/operating-hours.ts` (new), `src/tests/operating-hours.test.ts` (new), `docs/00-product/BUSINESS_RULES.md`, `docs/03-implementation/PROGRESS.md`.
 - **Known issues / remaining:**
   - With `core.autocrlf=true` and no `.gitattributes`, any fresh checkout on this machine can fail `format:check` again. Recommended follow-up (needs approval, out of scope): add `.gitattributes` with `* text=auto eol=lf`.
-  - The 49 line-ending-only working-copy entries still show as `M` in `git status` with no content diff.
+  - The 49 line-ending-only working-copy entries still show as `M` in `git status` with no content diff. — Resolved 2026-12-23T11:46:44.706+07:00: the files are byte-identical to `HEAD`, the index stat was refreshed with no staged change, and the working tree is clean.
   - If later SQL code (for example the Phase 4 order RPC) re-implements operational date or open state, it needs parity tests with these utilities.
 - **Result:** Tested Asia/Jakarta and operating-hours utilities ready for the settings, temporary close, session, order, and kitchen archive tasks.
 - **Commit:** `06c26a3` — `feat: add Asia/Jakarta time and operating-hours utilities`. This hash note is a follow-up PROGRESS edit made after the commit, so it is not in `06c26a3` itself.
