@@ -8,7 +8,7 @@
 - **Current phase:** Phase 2 — Restaurant settings, tables, sessions
 - **Current task:** Temporary close/reopen and customer-facing state — EXEC-019 (branch `phase-2-settings`; committed `87200d0`)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-23T12:41:49.284+07:00 (EXEC-019)
+- **Last updated:** 2026-12-23T12:46:15.063+07:00 (EXEC-019)
 - **Next action:** With approval, push `phase-2-settings` and plan the remaining Phase 2 task (table sessions).
 - **Open blockers:** None recorded.
 
@@ -808,7 +808,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 ### EXEC-019 — Temporary close/reopen and customer-facing state
 
 - **Start:** 2026-12-23T12:25:01.678+07:00
-- **End:** 2026-12-23T12:41:49.284+07:00
+- **End:** 2026-12-23T12:46:15.063+07:00 (revised; the original close was 2026-12-23T12:41:49.284+07:00)
 - **Phase / task:** Phase 2 — Restaurant settings, tables, sessions / Temporary close/reopen and customer-facing state
 - **Objective:** Admin temporary close (with reason) and reopen, automatic reset at the next opening time, audit entries, and a sanitized customer-facing restaurant status. Implementation only after approval.
 - **Status:** COMPLETED
@@ -835,6 +835,9 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 | Integration probe (run 1) | `node files/exec019/integration-probe.mjs` (session workspace) against local stack + `next dev` | 2026-12-23T12:35:56.415+07:00 | 2026-12-23T12:36:17.542+07:00 | FAIL (23/24) | Realtime check received 0 events. A standalone check (`realtime-check.mjs`) then received anon `UPDATE` events; Realtime logs showed the tenant connection initializing at the probe's start (cold start). No code change. |
 | Integration probe (run 2) | same | 2026-12-23T12:37:02.220+07:00 | 2026-12-23T12:37:12.203+07:00 | PASS (24/24) | API (401/403/409/422), Staff read-only, anon public status + Realtime, close until next opening, lazy reset, audit rows, pages. Settings restored; probe users and audit rows removed. |
 | E2E | — | — | — | NOT APPLICABLE | No E2E script is configured. |
+| Migration apply (re-verification) | `npx --no-install supabase migration up` | 2026-12-23T12:45:16.800+07:00 | 2026-12-23T12:45:19.654+07:00 | PASS | Added after review because the original apply row has no timestamps. Output `"applied":[]`: nothing pending, so `20261223052814_restaurant_settings.sql` was already applied. A `psql` check found `restaurant_settings`, `restaurant_public_status`, and `admin_update_operating_hours`. `admin_temporarily_close_restaurant` and `admin_reopen_restaurant` are exercised by the pgTAP re-run below. |
+| Migration list (re-verification) | `npx --no-install supabase migration list --local` | 2026-12-23T12:45:19.671+07:00 | 2026-12-23T12:45:22.751+07:00 | PASS | 5 migrations; local and remote match through `20261223052814`. |
+| Database tests (pgTAP, re-verification) | `npx --no-install supabase test db` | 2026-12-23T12:45:22.764+07:00 | 2026-12-23T12:45:27.651+07:00 | PASS | 5 files, 156 assertions. Stack stopped afterwards. |
 
 #### Result
 
@@ -844,6 +847,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Known risk:** SQL `private.next_opening_after` and TS `getNextOpeningAt` duplicate logic; both are tested against the same fixtures.
 - **Commit:** `87200d0` `feat: add operating hours and temporary close` (approved by the user; verified with `git log -1 --oneline` at 2026-12-23T12:42:47.534+07:00). Local Supabase stack stopped after verification.
 - **Correction:** `87200d0` accidentally rewrote EXEC-018's historical Next action line through a shared-text replacement; the follow-up docs commit restores the original wording.
+- **Verification correction (review):** The first migration-apply row has no timestamps. Instead of making them up, the migration was re-verified with real timestamps (re-verification rows above). Status stays COMPLETED because every required check now has a timed PASS.
 - **Next action:** With approval, push `phase-2-settings` and plan the session task.
 <!--
 Copy this template for each subsequent execution:
