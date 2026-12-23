@@ -56,6 +56,7 @@ Buat `.env.local` untuk aplikasi Next.js. Gunakan URL dan public anon/publishabl
 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<local-anon-key>
 SUPABASE_SERVICE_ROLE_KEY=<local-service-role-key>
+APP_BASE_URL=http://localhost:3000
 RESEND_API_KEY=<resend-development-key>
 RESEND_FROM_EMAIL=<verified-sender-address>
 MIDTRANS_SERVER_KEY=<midtrans-sandbox-server-key>
@@ -67,6 +68,7 @@ Ketentuan keamanan:
 
 - Nilai di atas hanya contoh nama dan URL; gunakan key dari status stack lokal. Untuk `SUPABASE_SERVICE_ROLE_KEY`, gunakan key lokal berhak akses server, bukan key public.
 - Service-role/secret key hanya boleh digunakan di server dan tidak boleh memiliki prefix `NEXT_PUBLIC_`.
+- `APP_BASE_URL` adalah origin publik aplikasi (tanpa path, `http`/`https`) yang dipakai server untuk membangun URL QR meja `<APP_BASE_URL>/order/<tableCode>`. Untuk lokal gunakan `http://localhost:3000`; staging/production wajib memakai hostname deployment masing-masing karena QR yang sudah dicetak menyimpan URL ini.
 - `RESEND_API_KEY` dan `RESEND_FROM_EMAIL` hanya digunakan server-side untuk integrasi email struk.
 - `MIDTRANS_SERVER_KEY` dan `MIDTRANS_SIGNATURE_SECRET_KEY` hanya digunakan server-side. Gunakan Server Key Sandbox untuk panggilan API Midtrans dan Signature Secret Key Sandbox untuk verifikasi notifikasi; `MIDTRANS_IS_PRODUCTION` tetap `false`.
 - Pengujian transaksi sandbox dapat ditunda sampai credential sandbox tersedia; automated tests dan SQL smoke test lokal tidak menghubungi provider.

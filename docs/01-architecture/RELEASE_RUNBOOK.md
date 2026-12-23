@@ -17,6 +17,7 @@ This checklist prepares the V1 release. Staging must use an isolated Supabase pr
 - [ ] Confirm staging Supabase project reference and URL before applying migrations; verify they do not identify production.
 - [ ] Configure staging-only Supabase URL/anon/service-role keys, Midtrans sandbox keys, and Resend test sender credentials in the hosting provider's secret store.
 - [ ] Set Auth site URL and callback allowlist to the staging hostname.
+- [ ] Set `APP_BASE_URL` to the staging origin before printing table QR codes; printed QR codes embed `<APP_BASE_URL>/order/<tableCode>`.
 - [ ] Bootstrap the first Admin: invite the owner's email from the Supabase Dashboard (**Authentication → Users → Invite user**), then run `select private.bootstrap_first_admin('<owner-email>', '<owner-name>');` once in the SQL editor. Confirm a second call is rejected. Never record the password or service-role key.
 - [ ] Set the Midtrans sandbox notification URL to the staging webhook and verify the synthetic URL-test notification is acknowledged without creating a payment record.
 - [ ] Confirm any Vercel protection or allowlist settings let the Midtrans sandbox reach the webhook.

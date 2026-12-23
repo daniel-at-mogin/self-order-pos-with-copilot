@@ -52,6 +52,28 @@ Errors use appropriate HTTP status and stable error codes; never leak provider s
 - `GET /admin/audit-logs`.
 - `GET /admin/tables/qr-pdf` and individual QR download.
 
+### Tables (implemented in Phase 2)
+
+All routes require an active Admin (401 `UNAUTHENTICATED`, 403 `FORBIDDEN`) and respond with `Cache-Control: private, no-store`. Table DTO: `{ id, tableCode, tableNumber, label, isActive, orderUrl, createdAt, updatedAt }`, where `orderUrl` is `<APP_BASE_URL>/order/<tableCode>` and `label` is `Meja NN`.
+
+- `GET /admin/tables` — `{ tables: TableDto[] }` ordered by table number.
+- `POST /admin/tables` — body `{ tableNumber }` (integer 1–999; unknown fields such as `tableCode` are rejected). `201 { table }`. The server generates the permanent UUIDv4 `tableCode`.
+- `PATCH /admin/tables/{id}` — body `{ tableNumber?, isActive? }` (at least one). `200 { table }`. Renumbering keeps the `tableCode`; the old number is retired and can never be reused. There is no delete endpoint.
+- `GET /admin/tables/{id}/qr` — PNG of the order URL for an active table (`qr-meja-NN.png`); `409 TABLE_INACTIVE` for inactive tables.
+- `GET /admin/tables/qr-pdf` — A4 PDF with one page per active table (`qr-meja.pdf`); `409 NO_ACTIVE_TABLES` when none are active.
+- Errors: `422 VALIDATION_ERROR` (invalid body/number/id, malformed JSON), `404 TABLE_NOT_FOUND`, `409 TABLE_NUMBER_UNAVAILABLE` (number in use or retired), `500 INTERNAL_ERROR`. Each create/update writes a `TABLE_CREATED`/`TABLE_UPDATED` audit entry in the same transaction.
+
+### Operating hours and temporary close (implemented in Phase 2)
+
+All routes require an active Admin, return `Cache-Control: private, no-store`, and use the standard envelope. Each returns `RestaurantSettingsDto`: `{ timezone, openingTime, closingTime, status, updatedAt }` where times are `HH:MM` (WIB) or `null` when not configured, and `status` is `{ code: OPEN | TEMPORARILY_CLOSED | OUTSIDE_HOURS, label, canOrder, temporaryClose: { reasonCode, reasonOther, reasonLabel, closedAt, until } | null, nextOpeningAt }`.
+
+- `GET /admin/settings/operating-hours` — current settings and computed status. Unconfigured hours resolve to `OUTSIDE_HOURS` with `nextOpeningAt: null`.
+- `PUT /admin/settings/operating-hours` — body `{ openingTime, closingTime }` (`HH:MM`, must differ; closing earlier than opening means overnight). Applies immediately; an active temporary close is re-anchored to the next opening under the new hours. Unchanged hours write no audit row.
+- `POST /admin/restaurant/temporary-close` — body `{ reasonCode, reasonOther? }` with `reasonCode` in `OUT_OF_STOCK | OPERATIONAL_ISSUE | EMERGENCY | OTHER`; `reasonOther` (trimmed, 1–200 chars) is required for `OTHER` and rejected otherwise. The close lasts until the next opening time and then lapses automatically.
+- `POST /admin/restaurant/reopen` — no body; the UI asks for confirmation first. Ordering resumes only if within regular hours.
+- Errors: `422 VALIDATION_ERROR`, `409 OPERATING_HOURS_NOT_CONFIGURED` (close before hours are set), `409 ALREADY_TEMPORARILY_CLOSED`, `409 NOT_TEMPORARILY_CLOSED` (reopen while not closed, including after the close has lapsed), `500 INTERNAL_ERROR`. Audit actions: `OPERATING_HOURS_UPDATED`, `RESTAURANT_TEMPORARILY_CLOSED`, `RESTAURANT_REOPENED` (entity `restaurant_settings`).
+- Customers read the sanitized `restaurant_public_status` row (anon RLS + Realtime); the Phase 3 catalog resolves it with the same `resolveRestaurantStatus` used here.
+
 ## API behavior
 
 - Validate all request bodies, params, and query strings.

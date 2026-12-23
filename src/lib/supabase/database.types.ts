@@ -34,6 +34,197 @@ export type Database = {
   };
   public: {
     Tables: {
+      audit_logs: {
+        Row: {
+          action: string;
+          actor_staff_id: string | null;
+          after: Json | null;
+          before: Json | null;
+          created_at: string;
+          entity_id: string | null;
+          entity_type: string;
+          id: string;
+          metadata: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_staff_id?: string | null;
+          after?: Json | null;
+          before?: Json | null;
+          created_at?: string;
+          entity_id?: string | null;
+          entity_type: string;
+          id?: string;
+          metadata?: NonNullable<Json>;
+        };
+        Update: {
+          action?: string;
+          actor_staff_id?: string | null;
+          after?: Json | null;
+          before?: Json | null;
+          created_at?: string;
+          entity_id?: string | null;
+          entity_type?: string;
+          id?: string;
+          metadata?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_staff_id_fkey";
+            columns: ["actor_staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dining_table_numbers: {
+        Row: {
+          assigned_at: string;
+          retired_at: string | null;
+          table_id: string;
+          table_number: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_at?: string;
+          retired_at?: string | null;
+          table_id: string;
+          table_number: number;
+        };
+        Update: {
+          assigned_at?: string;
+          retired_at?: string | null;
+          table_id?: string;
+          table_number?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dining_table_numbers_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "dining_tables";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dining_tables: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          table_code: string;
+          table_number: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          table_code?: string;
+          table_number: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          table_code?: string;
+          table_number?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      restaurant_public_status: {
+        Row: {
+          closing_time: string | null;
+          id: boolean;
+          opening_time: string | null;
+          temporary_close_reason:
+            Database["public"]["Enums"]["temporary_close_reason"] | null;
+          temporary_close_reason_other: string | null;
+          temporary_close_until: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closing_time?: string | null;
+          id?: boolean;
+          opening_time?: string | null;
+          temporary_close_reason?:
+            Database["public"]["Enums"]["temporary_close_reason"] | null;
+          temporary_close_reason_other?: string | null;
+          temporary_close_until?: string | null;
+          updated_at: string;
+        };
+        Update: {
+          closing_time?: string | null;
+          id?: boolean;
+          opening_time?: string | null;
+          temporary_close_reason?:
+            Database["public"]["Enums"]["temporary_close_reason"] | null;
+          temporary_close_reason_other?: string | null;
+          temporary_close_until?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      restaurant_settings: {
+        Row: {
+          closing_time: string | null;
+          created_at: string;
+          id: boolean;
+          opening_time: string | null;
+          temporarily_closed_at: string | null;
+          temporary_close_reason:
+            Database["public"]["Enums"]["temporary_close_reason"] | null;
+          temporary_close_reason_other: string | null;
+          temporary_close_until: string | null;
+          timezone: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          closing_time?: string | null;
+          created_at?: string;
+          id?: boolean;
+          opening_time?: string | null;
+          temporarily_closed_at?: string | null;
+          temporary_close_reason?:
+            Database["public"]["Enums"]["temporary_close_reason"] | null;
+          temporary_close_reason_other?: string | null;
+          temporary_close_until?: string | null;
+          timezone?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          closing_time?: string | null;
+          created_at?: string;
+          id?: boolean;
+          opening_time?: string | null;
+          temporarily_closed_at?: string | null;
+          temporary_close_reason?:
+            Database["public"]["Enums"]["temporary_close_reason"] | null;
+          temporary_close_reason_other?: string | null;
+          temporary_close_until?: string | null;
+          timezone?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_settings_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "staff_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       staff_profiles: {
         Row: {
           auth_user_id: string;
@@ -73,10 +264,117 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      admin_create_dining_table: {
+        Args: { p_table_number: number };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          table_code: string;
+          table_number: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "dining_tables";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_reopen_restaurant: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          closing_time: string | null;
+          created_at: string;
+          id: boolean;
+          opening_time: string | null;
+          temporarily_closed_at: string | null;
+          temporary_close_reason:
+            Database["public"]["Enums"]["temporary_close_reason"] | null;
+          temporary_close_reason_other: string | null;
+          temporary_close_until: string | null;
+          timezone: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "restaurant_settings";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_temporarily_close_restaurant: {
+        Args: {
+          p_reason: Database["public"]["Enums"]["temporary_close_reason"];
+          p_reason_other?: string;
+        };
+        Returns: {
+          closing_time: string | null;
+          created_at: string;
+          id: boolean;
+          opening_time: string | null;
+          temporarily_closed_at: string | null;
+          temporary_close_reason:
+            Database["public"]["Enums"]["temporary_close_reason"] | null;
+          temporary_close_reason_other: string | null;
+          temporary_close_until: string | null;
+          timezone: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "restaurant_settings";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_update_dining_table: {
+        Args: { p_id: string; p_is_active?: boolean; p_table_number?: number };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          table_code: string;
+          table_number: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "dining_tables";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_update_operating_hours: {
+        Args: { p_closing_time: string; p_opening_time: string };
+        Returns: {
+          closing_time: string | null;
+          created_at: string;
+          id: boolean;
+          opening_time: string | null;
+          temporarily_closed_at: string | null;
+          temporary_close_reason:
+            Database["public"]["Enums"]["temporary_close_reason"] | null;
+          temporary_close_reason_other: string | null;
+          temporary_close_until: string | null;
+          timezone: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "restaurant_settings";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
       staff_role: "ADMIN" | "STAFF";
+      temporary_close_reason:
+        "OUT_OF_STOCK" | "OPERATIONAL_ISSUE" | "EMERGENCY" | "OTHER";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -208,6 +506,12 @@ export const Constants = {
   public: {
     Enums: {
       staff_role: ["ADMIN", "STAFF"],
+      temporary_close_reason: [
+        "OUT_OF_STOCK",
+        "OPERATIONAL_ISSUE",
+        "EMERGENCY",
+        "OTHER",
+      ],
     },
   },
 } as const;
