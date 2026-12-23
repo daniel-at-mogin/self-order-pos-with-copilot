@@ -774,6 +774,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - Browser UI check (Playwright, temporary local Admin): create Meja 961, renumber to 962, renumber back to 961 rejected with the retired-number message, deactivate hides QR/PDF links. Temporary user and probe rows were removed from the local database afterwards.
 - Docs: API_SPEC (Tables section), DATABASE.md (`dining_tables`, registry, RPCs, `audit_logs`), LOCAL_DEVELOPMENT (`APP_BASE_URL`), RELEASE_RUNBOOK (staging `APP_BASE_URL` item).
 - Error codes `TABLE_INACTIVE` and `NO_ACTIVE_TABLES` (409) were added by this execution for QR on an inactive table and an empty PDF; documented in API_SPEC.
+  - Post-commit contract review (2026-12-23T12:20:04.460+07:00): these two codes were not named in the approved plan, so they were put to the user. The user approved via ask_user: keep `409 TABLE_INACTIVE`, keep `409 NO_ACTIVE_TABLES`, and approve the names `404 TABLE_NOT_FOUND` and `409 TABLE_NUMBER_UNAVAILABLE`. No code, test, or API_SPEC change was needed, so no checks were re-run.
 
 #### Quality checks
 
