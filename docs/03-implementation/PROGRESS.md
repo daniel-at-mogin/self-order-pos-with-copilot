@@ -6,10 +6,10 @@
 ## 1. Overall status
 
 - **Current phase:** Phase 2 — Restaurant settings, tables, sessions
-- **Current task:** Table CRUD, stable QR URL/code, PDF downloads — EXEC-018 (branch `phase-2-settings`; commit pending approval)
+- **Current task:** Table CRUD, stable QR URL/code, PDF downloads — EXEC-018 (branch `phase-2-settings`; committed `e19b77e`)
 - **Overall status:** IN PROGRESS
 - **Last updated:** 2026-12-23T12:17:38.804+07:00 (EXEC-018)
-- **Next action:** With approval, commit EXEC-018 and push `phase-2-settings`. Then, with approval, plan the next Phase 2 task (table sessions).
+- **Next action:** With approval, push `phase-2-settings`. Then, with approval, plan the next Phase 2 task (table sessions).
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -746,7 +746,7 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **End:** 2026-12-23T12:17:38.804+07:00
 - **Phase / task:** Phase 2 — Restaurant settings, tables, sessions / Table CRUD, stable QR URL/code, PDF downloads
 - **Objective:** Admin table management (add, edit number, activate/deactivate) with permanent UUIDv4 QR codes, retired-number protection, audit entries, individual QR download, and an all-active-tables QR PDF.
-- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Status:** COMPLETED (implemented, verified, and committed as `e19b77e` on `phase-2-settings` with user approval)
 - **Initial Git branch / commit:** `phase-2-settings` / `4b717e6` (local, not pushed)
 - **Initial worktree:** `docs/TEMPLATE_PROMPT.md` modified by the user (preserved; not part of this execution).
 - **Relevant checklist:** Phase 2 item "Table CRUD, stable QR URL/code, PDF downloads".
@@ -801,8 +801,8 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
   - Running `prettier` directly on `docs/` reformats unrelated history; docs are outside the `format` script scope and were left unformatted.
   - Local Supabase stack stopped at the end of this execution.
 - **Result:** Admin table management with permanent QR codes, retired-number protection, atomic audit entries, PNG QR, and multi-page PDF, verified at DB, API, UI, and rendered-PDF levels.
-- **Commit:** Pending user approval.
-- **Next action:** With approval, commit and push `phase-2-settings`. Then, with approval, plan the next Phase 2 task (table sessions).
+- **Commit:** `e19b77e` — `feat: add table management with stable QR codes and PDF export`. This hash note is a follow-up PROGRESS edit made after the commit, so it is not in `e19b77e` itself.
+- **Next action:** With approval, push `phase-2-settings`. Then, with approval, plan the next Phase 2 task (table sessions).
 <!--
 Copy this template for each subsequent execution:
 
