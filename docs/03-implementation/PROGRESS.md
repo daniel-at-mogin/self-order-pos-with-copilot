@@ -5,11 +5,11 @@
 
 ## 1. Overall status
 
-- **Current phase:** Phase 2 — Restaurant settings, tables, sessions
-- **Current task:** Temporary close/reopen and customer-facing state — EXEC-019 (branch `phase-2-settings`; committed `87200d0`)
+- **Current phase:** Phase 3 — Catalog and customer flow (Phase 2 session task still open; the user chose to start Phase 3)
+- **Current task:** Categories/menus CRUD, image storage, active states, sorting — EXEC-021 (branch `phase-3-catalog`)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-23T12:50:06.631+07:00 (EXEC-020)
-- **Next action:** With approval, push `phase-2-settings` and plan the remaining Phase 2 task (table sessions).
+- **Last updated:** 2026-12-23T13:15:12.550+07:00 (EXEC-021)
+- **Next action:** With approval, commit EXEC-021 on `phase-3-catalog`. Then, with approval, plan the next task (Phase 3 "Variants/add-ons and menu configuration editor", or the open Phase 2 session task).
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -21,7 +21,7 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 | 0 | Foundation | IN PROGRESS | — | All listed Phase 0 tasks verified (Supabase clients item verified by EXEC-010); the planning item is still `[~]`, so the phase stays open pending user confirmation. |
 | 1 | Auth, roles, and shell | COMPLETED | 2026-12-23T11:43:06.454+07:00 | All 5 tasks verified (EXEC-010 to EXEC-016) and merged to `master` via PR #2 (`b9a668b`). Marked COMPLETED with user approval in EXEC-017. |
 | 2 | Restaurant settings, tables, sessions | IN PROGRESS | — | Hours and timezone utilities done (EXEC-017). Table CRUD/QR/PDF done (EXEC-018). Sessions and temporary close remain. |
-| 3 | Catalog and customer flow | NOT STARTED | — | — |
+| 3 | Catalog and customer flow | IN PROGRESS | — | Categories/menus CRUD verified by EXEC-021; four Phase 3 tasks remain. |
 | 4 | Voucher and order creation | NOT STARTED | — | — |
 | 5 | Payments | NOT STARTED | — | — |
 | 6 | Confirmation, receipts, kitchen queue | NOT STARTED | — | — |
@@ -58,6 +58,14 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 - [x] Table CRUD, stable QR URL/code, PDF downloads. — EXEC-018, 2026-12-23T12:17:38.804+07:00. Affected: `supabase/migrations/20261223045352_dining_tables.sql`, `src/modules/tables/`, `src/app/api/v1/admin/tables/`, `src/app/admin/tables/`.
 - [ ] Session creation/join/expiry and concurrency constraints.
 - [x] Temporary close/reopen and customer-facing state. — EXEC-019, completed 2026-12-23T12:41:49.284+07:00. Includes `restaurant_settings`, operating-hours GET/PUT, and `/admin/operating-hours` (deferred from EXEC-017).
+
+### Phase 3 — Catalog and customer flow
+
+- [x] Categories/menus CRUD, image storage, active states, sorting. — EXEC-021, completed 2026-12-23T13:15:12.550+07:00. Admin-only; anonymous catalog read and `catalog_change_notices` deferred to "Public catalog".
+- [ ] Variants/add-ons and menu configuration editor.
+- [ ] Built-in/custom templates, categories, preview, apply, duplicate, save-from-menu, optimistic locking.
+- [ ] Public catalog and guided customer UI.
+- [ ] Local cart persistence, validation, item/order notes.
 
 ## 4. Prompt execution log
 
@@ -871,6 +879,48 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 
 - **Changed files:** `.gitignore` (adds `docs/TEMPLATE_PROMPT.md`), `docs/TEMPLATE_PROMPT.md` (removed from the index only), this file.
 - **Next action:** With approval, plan the remaining Phase 2 task (session creation/join/expiry and concurrency constraints).
+
+### EXEC-021 — Categories/menus CRUD, image storage, active states, sorting
+
+- **Start:** 2026-12-23T12:53:30.101+07:00
+- **End:** 2026-12-23T13:15:12.550+07:00
+- **Phase / task:** Phase 3 — Catalog and customer flow / Categories/menus CRUD, image storage, active states, sorting
+- **Objective:** Admin category and menu CRUD with active states, manual sorting, and menu photos in Supabase Storage. Implementation only after approval.
+- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Approved decisions (user, 2026-12-23):** plan approved; work on branch `phase-3-catalog`; drag-and-drop via `@dnd-kit` (new dependency); menu price is an integer Rp 1–99,999,999; category name 1–50 chars (trimmed, unique case-insensitive); menu name 1–100 chars (trimmed, not unique); description optional, max 500 chars (trimmed); menu photo removal allowed via `DELETE /admin/menus/{id}/image`; anonymous catalog read access and `catalog_change_notices` deferred to the "Public catalog" task.
+- **Initial Git branch / commit:** `master` / `7960c0e` (in sync with `origin/master`)
+- **Initial worktree:** clean.
+- **Relevant checklist:** Phase 3 item 1. The Phase 2 item "Session creation/join/expiry and concurrency constraints" is still not started; the user chose this task first. An earlier request in this session for Phase 4 Voucher CRUD (mislabelled as Phase 3) was replaced by this request before any work started.
+- **Review notes:** BUSINESS_RULES §6, DATABASE (Catalog, `catalog_change_notices`, Storage note), API_SPEC (CRUD `/admin/categories`, `/admin/menus`, reorder, `POST /admin/menus/image`), SECURITY §5–6, INTEGRATIONS §5, UI_UX_SPEC (Admin Menu), ARCHITECTURE (`/admin/menus`), TESTING (Menu and cart). No catalog tables, Storage bucket, or drag-and-drop dependency exist yet.
+
+#### Quality checks
+
+Logs are kept in the agent session folder (`files/exec021/`), not in the repository.
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Local stack | `npx --no-install supabase start` | — | — | PASS | Started before the migration; stopped at the end with `npx --no-install supabase stop` (exit 0). |
+| Migration apply | `npx --no-install supabase migration up` | 2026-12-23T12:59:33.453+07:00 | 2026-12-23T12:59:36.463+07:00 | PASS | Applied `20261223055753_catalog_categories_menus.sql` incrementally (no `db reset`). Types regenerated with `npx --no-install supabase gen types typescript --local`. |
+| pgTAP (first attempt) | `npx --no-install supabase test db` | — | — | FAIL | 2 of the new catalog tests failed: a direct SQL `DELETE` on `storage.objects` is blocked by Storage's `protect_delete` trigger (replaced with a `pg_policies` check; the delete path is covered by the integration probe), and a wrong `MENU_UPDATED` audit count expectation (fixed to 3). No migration change was needed. |
+| pgTAP (retry) | `npx --no-install supabase test db` | — | — | PASS | 6 files, 228 tests (72 new in `catalog.test.sql`). |
+| Unit Test (first attempt) | `npx --no-install vitest run src/tests/catalog.test.ts` | — | — | FAIL | 6 cases asserted a flat error body; the envelope is `{ status, error: { code, message } }`. Fixed the test helper and a real UI bug (upload form now reads `body.error?.message`). |
+| Integration Test | `node files/exec021/integration-probe.mjs` (session-folder probe against `next dev` + local Supabase) | 2026-12-23T13:11:29.354+07:00 | 2026-12-23T13:11:49.876+07:00 | PASS | 36 checks: 401/403 guards, Staff forbidden view, validation (422), duplicate name (409), integer prices, move-to-bottom, stale reorder (409), reorder persistence, fake PNG/SVG/>2 MB rejected, PNG→WebP replacement deletes the old object, photo removal, direct Storage upload/delete denied for Staff/anon, bucket MIME limit, delete rules, direct PostgREST write denied (42501), Staff/anon reads empty, audit actions, Admin pages and navigation. Probe rows, objects, audit rows, and users were cleaned up. |
+| pgTAP (final) | `npx --no-install supabase test db` | 2026-12-23T13:12:27.559+07:00 | 2026-12-23T13:12:32.732+07:00 | PASS | 6 files, 228 tests. |
+| Migration list | `npx --no-install supabase migration list --local` | 2026-12-23T13:12:32.732+07:00 | 2026-12-23T13:12:39.101+07:00 | PASS | 6 migrations, all applied locally, including `20261223055753`. |
+| Unit Test | `npx --no-install vitest run src/tests/catalog.test.ts` | 2026-12-23T13:11:56.938+07:00 | 2026-12-23T13:12:00.841+07:00 | PASS | 53 tests. |
+| Full Test | `npm run test:run` | 2026-12-23T13:12:00.844+07:00 | 2026-12-23T13:12:10.014+07:00 | PASS | 14 files, 238 tests. |
+| Lint | `npm run lint` | 2026-12-23T13:12:10.014+07:00 | 2026-12-23T13:12:20.612+07:00 | PASS | No findings. |
+| Typecheck | `npm run typecheck` | 2026-12-23T13:12:20.612+07:00 | 2026-12-23T13:12:27.559+07:00 | PASS | No errors. |
+| Build | `npm run build` | 2026-12-23T13:12:48.926+07:00 | 2026-12-23T13:13:06.527+07:00 | PASS | `prebuild` `format:check` passed; `/admin/menus`, `/admin/menus/[id]`, and the catalog API routes compiled. |
+
+#### Result
+
+- **Changed files:** `package.json`, `package-lock.json` (`@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`); `supabase/migrations/20261223055753_catalog_categories_menus.sql`; `supabase/tests/catalog.test.sql`; `src/lib/supabase/database.types.ts`; `src/lib/navigation/staff-navigation.ts` ("Kategori & Menu" enabled); `src/modules/catalog/` (`schemas.ts`, `image.ts`, `format.ts`, `service.ts`, `http.ts`); `src/app/api/v1/admin/categories/` (`route.ts`, `[id]/route.ts`, `reorder/route.ts`); `src/app/api/v1/admin/menus/` (`route.ts`, `[id]/route.ts`, `[id]/image/route.ts`, `image/route.ts`, `reorder/route.ts`); `src/app/admin/menus/` (`page.tsx`, `actions.ts`, `action-state.ts`, `catalog-forms.tsx`, `sortable-list.tsx`, `[id]/page.tsx`, `[id]/menu-detail-forms.tsx`); `src/tests/catalog.test.ts`; `docs/01-architecture/API_SPEC.md`, `DATABASE.md`, `SECURITY.md`, `INTEGRATIONS.md`; this file.
+- **Behavior:** Admin manages categories and menus at `/admin/menus` (two panels, drag-and-drop with keyboard support, active toggles, two-step delete) and `/admin/menus/[id]` (edit, move category, photo upload/replace/remove). Category and menu `is_active` are independent. Every mutation goes through an Admin-checked RPC that writes its audit row in the same transaction. Delete is blocked for categories with menus and for rows with order history (deactivate instead). Photos are signature-checked, stored per menu, and the old object is removed only after the database update succeeds.
+- **Housekeeping:** `npm run format` rewrote line endings (CRLF to LF) in 33 out-of-scope files with no content change; they were restored with `git checkout --` and are not part of this change.
+- **Not in scope:** anonymous/public catalog read, `catalog_change_notices` Realtime, the customer `/order/[tableCode]` page, variants/add-ons, and templates (later Phase 3 tasks).
+- **Known risks:** Storage cleanup of a replaced or deleted photo is best-effort after the database commit; a failed delete can leave an orphaned object (no user-visible effect). Order-history delete protection takes effect once `order_items` references menus in Phase 4.
+- **Next action:** With approval, commit on `phase-3-catalog`. Then, with approval, plan the next task.
 <!--
 Copy this template for each subsequent execution:
 

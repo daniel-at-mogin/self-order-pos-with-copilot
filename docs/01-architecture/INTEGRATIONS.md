@@ -46,6 +46,7 @@
 - Replace old image only after successful new upload and DB update.
 - Bucket `menu-images` is public-read for catalog images; upload, update, and delete policies require an active Admin.
 - The bucket and upload handler enforce the 2 MB JPEG/PNG/WebP limit. The application validates file signatures as well as MIME type.
+- Implemented in Phase 3 by migration `20261223055753_catalog_categories_menus.sql`: bucket `menu-images` (public, 2,097,152 bytes, `image/jpeg|image/png|image/webp`). Objects are written with the Admin's own session (no service-role key) to `menus/<menuId>/<uuid>.<ext>` with `upsert: false`. Storage RLS policies allow select/insert/update/delete only for an active Admin; public reads use the object URL.
 
 ## 6. Printer
 

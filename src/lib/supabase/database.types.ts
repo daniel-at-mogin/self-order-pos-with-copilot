@@ -79,6 +79,34 @@ export type Database = {
           },
         ];
       };
+      categories: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          sort_order: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       dining_table_numbers: {
         Row: {
           assigned_at: string;
@@ -136,6 +164,54 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      menus: {
+        Row: {
+          category_id: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          image_path: string | null;
+          is_active: boolean;
+          name: string;
+          price: number;
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          image_path?: string | null;
+          is_active?: boolean;
+          name: string;
+          price: number;
+          sort_order: number;
+          updated_at?: string;
+        };
+        Update: {
+          category_id?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          image_path?: string | null;
+          is_active?: boolean;
+          name?: string;
+          price?: number;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menus_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       restaurant_public_status: {
         Row: {
@@ -264,6 +340,23 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_create_category: {
+        Args: { p_name: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "categories";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       admin_create_dining_table: {
         Args: { p_table_number: number };
         Returns: {
@@ -281,6 +374,34 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_create_menu: {
+        Args: {
+          p_category_id: string;
+          p_description: string;
+          p_name: string;
+          p_price: number;
+        };
+        Returns: {
+          category_id: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          image_path: string | null;
+          is_active: boolean;
+          name: string;
+          price: number;
+          sort_order: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "menus";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_delete_category: { Args: { p_id: string }; Returns: undefined };
+      admin_delete_menu: { Args: { p_id: string }; Returns: string };
       admin_reopen_restaurant: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -303,6 +424,18 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      admin_reorder_categories: {
+        Args: { p_ids: string[] };
+        Returns: undefined;
+      };
+      admin_reorder_menus: {
+        Args: { p_category_id: string; p_ids: string[] };
+        Returns: undefined;
+      };
+      admin_set_menu_image: {
+        Args: { p_id: string; p_image_path: string };
+        Returns: string;
       };
       admin_temporarily_close_restaurant: {
         Args: {
@@ -330,6 +463,23 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_update_category: {
+        Args: { p_id: string; p_is_active?: boolean; p_name?: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "categories";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       admin_update_dining_table: {
         Args: { p_id: string; p_is_active?: boolean; p_table_number?: number };
         Returns: {
@@ -343,6 +493,34 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "dining_tables";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_update_menu: {
+        Args: {
+          p_category_id?: string;
+          p_description?: string;
+          p_id: string;
+          p_is_active?: boolean;
+          p_name?: string;
+          p_price?: number;
+        };
+        Returns: {
+          category_id: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          image_path: string | null;
+          is_active: boolean;
+          name: string;
+          price: number;
+          sort_order: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "menus";
           isOneToOne: true;
           isSetofReturn: false;
         };

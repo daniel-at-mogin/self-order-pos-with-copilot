@@ -84,7 +84,7 @@ export const ADMIN_NAV: readonly NavGroup[] = [
         label: "Kategori & Menu",
         href: "/admin/menus",
         icon: UtensilsCrossed,
-        available: false,
+        available: true,
       },
       {
         label: "Template Menu",

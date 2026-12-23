@@ -28,7 +28,10 @@ Use UUID primary keys, `timestamptz` for instants, `NUMERIC(precision,0)` or int
 
 ### Catalog
 - `categories`: name, sort_order, is_active, timestamps.
+  - Implemented in Phase 3: `name` trimmed 1–50 chars with a unique `lower(name)` index; `sort_order` ≥ 1 and unique (deferrable). `id`/`created_at` are immutable by trigger; `updated_at` is maintained by trigger.
 - `menus`: category_id, name, description, price, image_path, is_active, sort_order, timestamps.
+  - Implemented in Phase 3: `category_id` FK (restrict); `name` trimmed 1–100 chars (not unique); `description` null or trimmed 1–500 chars; `price` integer 1–99,999,999 (Rupiah); `image_path` null or `menus/<id>/<uuid>.(jpg|png|webp)`; `(category_id, sort_order)` unique (deferrable); index `(category_id, is_active, sort_order)`. A menu's `is_active` is independent of its category's.
+  - Active Admins read both tables through RLS; there are no client write grants. Writes go through SECURITY DEFINER RPCs that check the active Admin: `admin_create_category`, `admin_update_category`, `admin_delete_category`, `admin_reorder_categories(p_ids)`, `admin_create_menu`, `admin_update_menu`, `admin_delete_menu`, `admin_reorder_menus(p_category_id, p_ids)`, and `admin_set_menu_image(p_id, p_image_path)` (returns the previous path; `null` removes the photo). They raise `FORBIDDEN` (42501), `VALIDATION_ERROR` (22023), `CATEGORY_NOT_FOUND`/`MENU_NOT_FOUND` (P0002), `CATEGORY_NAME_TAKEN` (23505), `CATEGORY_HAS_MENUS`/`REORDER_MISMATCH` (55000), or `CATEGORY_HAS_HISTORY`/`MENU_HAS_HISTORY` (23503, foreign-key history), and write the matching audit row (entity `category`/`menu`) in the same transaction. Reorders lock the affected rows and require the complete current id set.
 - `menu_variant_groups`: menu_id, name, required, selection_type (single), sort_order.
 - `menu_variant_options`: group_id, name, pricing_mode (`ADJUSTMENT|OVERRIDE`), price_value, is_active, sort_order.
 - `menu_addon_groups`: menu_id, name, required, min_select, max_select, sort_order.

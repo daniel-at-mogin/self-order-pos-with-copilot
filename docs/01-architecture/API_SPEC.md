@@ -74,6 +74,28 @@ All routes require an active Admin, return `Cache-Control: private, no-store`, a
 - Errors: `422 VALIDATION_ERROR`, `409 OPERATING_HOURS_NOT_CONFIGURED` (close before hours are set), `409 ALREADY_TEMPORARILY_CLOSED`, `409 NOT_TEMPORARILY_CLOSED` (reopen while not closed, including after the close has lapsed), `500 INTERNAL_ERROR`. Audit actions: `OPERATING_HOURS_UPDATED`, `RESTAURANT_TEMPORARILY_CLOSED`, `RESTAURANT_REOPENED` (entity `restaurant_settings`).
 - Customers read the sanitized `restaurant_public_status` row (anon RLS + Realtime); the Phase 3 catalog resolves it with the same `resolveRestaurantStatus` used here.
 
+### Categories and menus (implemented in Phase 3)
+
+All routes require an active Admin (401 `UNAUTHENTICATED`, 403 `FORBIDDEN`), return `Cache-Control: private, no-store`, and put the result directly in `data`. Bodies are strict JSON objects; unknown fields are rejected.
+
+- `CategoryDto`: `{ id, name, sortOrder, isActive, menuCount, createdAt, updatedAt }`.
+- `MenuDto`: `{ id, categoryId, name, description, price, imagePath, imageUrl, isActive, sortOrder, createdAt, updatedAt }`. `price` is an integer Rupiah amount; `imageUrl` is the public `menu-images` object URL or `null`.
+- `GET /admin/categories` — `CategoryDto[]` ordered by `sortOrder`.
+- `POST /admin/categories` — `{ name }` (trimmed, 1–50 chars, unique case-insensitively). `201 CategoryDto`, appended at the end of the order.
+- `PATCH /admin/categories/{id}` — `{ name?, isActive? }` (at least one). Deactivating a category does not change its menus' own `isActive` values.
+- `DELETE /admin/categories/{id}` — only an empty category with no order history; returns `{ id }`.
+- `PATCH /admin/categories/reorder` — `{ ids }` with every category id exactly once; returns the reordered `CategoryDto[]` (`sortOrder` 1..n).
+- `GET /admin/menus?categoryId=` — `MenuDto[]` for one category ordered by `sortOrder` (all menus when omitted).
+- `POST /admin/menus` — `{ categoryId, name, description?, price }`: name trimmed 1–100 chars (not unique), description trimmed ≤ 500 chars (blank stores `null`), price integer 1–99,999,999. `201 MenuDto`, appended at the end of its category.
+- `GET /admin/menus/{id}`, `PATCH /admin/menus/{id}` — `{ categoryId?, name?, description?, price?, isActive? }` (at least one). Moving to another category appends the menu to the end of the target category.
+- `DELETE /admin/menus/{id}` — only a menu with no order history; also removes its photo object. Returns `{ id }`.
+- `PATCH /admin/menus/reorder` — `{ categoryId, ids }` with every menu of that category exactly once; returns the category's reordered `MenuDto[]`.
+- `POST /admin/menus/image` — `multipart/form-data` with `menuId` and `file`. JPEG, PNG, or WebP up to 2 MB; the declared type must match the file signature (SVG and spoofed files are rejected). Stores `menus/<menuId>/<uuid>.<ext>`, updates the menu, then deletes the previous object. If the database update fails the new object is removed and the old photo is kept. Returns `MenuDto`.
+- `DELETE /admin/menus/{id}/image` — clears the photo and deletes the object. Returns `MenuDto`.
+- Errors: `422 VALIDATION_ERROR`, `422 IMAGE_TOO_LARGE`, `422 UNSUPPORTED_IMAGE_TYPE`, `404 CATEGORY_NOT_FOUND`, `404 MENU_NOT_FOUND`, `409 CATEGORY_NAME_TAKEN`, `409 CATEGORY_HAS_MENUS`, `409 CATEGORY_HAS_HISTORY`, `409 MENU_HAS_HISTORY`, `409 REORDER_MISMATCH` (stale or incomplete id list), `500 INTERNAL_ERROR`.
+- Audit actions (same transaction as the change): `CATEGORY_CREATED`, `CATEGORY_UPDATED`, `CATEGORY_DELETED`, `CATEGORY_REORDERED`, `MENU_CREATED`, `MENU_UPDATED`, `MENU_DELETED`, `MENU_REORDERED`, `MENU_IMAGE_UPDATED`, `MENU_IMAGE_REMOVED`. No-op updates write no audit row.
+- The public table catalog and `catalog_change_notices` Realtime revisions are a later Phase 3 task.
+
 ## API behavior
 
 - Validate all request bodies, params, and query strings.

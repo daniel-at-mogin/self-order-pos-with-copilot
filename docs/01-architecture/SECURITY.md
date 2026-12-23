@@ -59,6 +59,7 @@
 - Vercel is the trusted edge for client IP headers. Rate limiting reads Vercel's forwarded client IP header; deployments behind an additional proxy must use a trusted-proxy configuration that prevents clients from spoofing the forwarded IP. Never treat an arbitrary client-supplied forwarding header as authoritative.
 - Direct client writes to menus and variant/add-on configuration are revoked; Admin mutations go through RPCs that verify the active Admin profile. Template updates use the version-checked RPC.
 - Public catalog data includes only active category/menu/configuration rows. Menu image reads are public by design; image writes and deletes require an active Admin.
+- Phase 3 categories/menus: `anon` and Staff have no read or write access to `categories`/`menus` yet (the public catalog read is a later task); direct PostgREST writes are denied, so all Admin changes go through Admin-checked RPCs. Uploads are checked server-side for size and a matching JPEG/PNG/WebP signature before reaching Storage, and the bucket repeats the size/MIME limits.
 
 ## 7. Release verification
 - Run `supabase/tests/phase8_security_release.test.sql` against the local database after migrations. It checks RLS coverage, secure `search_path` settings, anonymous RPC access, and direct-write restrictions on critical data.
