@@ -8,7 +8,7 @@
 - **Current phase:** Phase 2 — Restaurant settings, tables, sessions
 - **Current task:** Temporary close/reopen and customer-facing state — EXEC-019 (branch `phase-2-settings`; committed `87200d0`)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-23T12:46:15.063+07:00 (EXEC-019)
+- **Last updated:** 2026-12-23T12:50:06.631+07:00 (EXEC-020)
 - **Next action:** With approval, push `phase-2-settings` and plan the remaining Phase 2 task (table sessions).
 - **Open blockers:** None recorded.
 
@@ -849,6 +849,28 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Correction:** `87200d0` accidentally rewrote EXEC-018's historical Next action line through a shared-text replacement; the follow-up docs commit restores the original wording.
 - **Verification correction (review):** The first migration-apply row has no timestamps. Instead of making them up, the migration was re-verified with real timestamps (re-verification rows above). Status stays COMPLETED because every required check now has a timed PASS.
 - **Next action:** With approval, push `phase-2-settings` and plan the session task.
+
+### EXEC-020 — Stop tracking docs/TEMPLATE_PROMPT.md
+
+- **Start:** 2026-12-23T12:49:53.820+07:00
+- **End:** 2026-12-23T12:50:06.631+07:00
+- **Phase / task:** Repository housekeeping (outside the phase checklist; requested by the user)
+- **Objective:** Remove `docs/TEMPLATE_PROMPT.md` from Git tracking and the GitHub repository, keep the local copy, and ignore it via `.gitignore`.
+- **Status:** COMPLETED
+- **Approved decisions (user, 2026-12-23):** commit directly on `master` and push; log this entry. Earlier versions remain in Git history (no history rewrite).
+- **Initial Git branch / commit:** `master` / `b9a668b`, fast-forwarded to `origin/master` `a176f72` (PR #3) before the change.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Ignore rule | `git check-ignore -v docs/TEMPLATE_PROMPT.md` | 2026-12-23T12:49:53.820+07:00 | 2026-12-23T12:49:53.820+07:00 | PASS | Matched `.gitignore:43`; the file stays on disk. |
+| Tests / lint / typecheck / build | — | — | — | NOT APPLICABLE | Only `.gitignore`, the index entry for `docs/TEMPLATE_PROMPT.md`, and this file changed; no source, config, or build input changed. |
+
+#### Result
+
+- **Changed files:** `.gitignore` (adds `docs/TEMPLATE_PROMPT.md`), `docs/TEMPLATE_PROMPT.md` (removed from the index only), this file.
+- **Next action:** With approval, plan the remaining Phase 2 task (session creation/join/expiry and concurrency constraints).
 <!--
 Copy this template for each subsequent execution:
 
