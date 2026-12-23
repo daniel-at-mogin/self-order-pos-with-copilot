@@ -5,11 +5,11 @@
 
 ## 1. Overall status
 
-- **Current phase:** Phase 1 — Auth, roles, and shell
-- **Current task:** Seed first Admin securely — EXEC-016 (`0efc26f`, local, not pushed)
+- **Current phase:** Phase 2 — Restaurant settings, tables, sessions
+- **Current task:** Restaurant hours and timezone utilities — EXEC-017 (branch `phase-2-settings`; commit pending approval)
 - **Overall status:** IN PROGRESS
-- **Last updated:** 2026-12-22T12:09:43.732+07:00 (EXEC-016)
-- **Next action:** With approval, push `phase-1-auth` and close out Phase 1 (all Phase 1 tasks checked). Do not start Phase 2 without approval.
+- **Last updated:** 2026-12-23T11:43:06.454+07:00 (EXEC-017)
+- **Next action:** Approve the EXEC-017 commit. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
 - **Open blockers:** None recorded.
 
 ## 2. Phase checklist
@@ -19,8 +19,8 @@ Use `NOT STARTED`, `IN PROGRESS`, `BLOCKED`, or `COMPLETED`. A phase is complete
 | Phase | Scope | Status | Completed at (Asia/Jakarta) | Notes / blocker |
 |---|---|---|---|---|
 | 0 | Foundation | IN PROGRESS | — | All listed Phase 0 tasks verified (Supabase clients item verified by EXEC-010); the planning item is still `[~]`, so the phase stays open pending user confirmation. |
-| 1 | Auth, roles, and shell | IN PROGRESS | — | Auth login/logout/reset (EXEC-010/011), staff profiles with ADMIN/STAFF roles (EXEC-012), and server-side authorization with the RLS baseline (EXEC-013) are implemented and verified. Layouts and Admin seeding remain. |
-| 2 | Restaurant settings, tables, sessions | NOT STARTED | — | — |
+| 1 | Auth, roles, and shell | COMPLETED | 2026-12-23T11:43:06.454+07:00 | All 5 tasks verified (EXEC-010 to EXEC-016) and merged to `master` via PR #2 (`b9a668b`). Marked COMPLETED with user approval in EXEC-017. |
+| 2 | Restaurant settings, tables, sessions | IN PROGRESS | — | Hours and timezone utilities done (EXEC-017). Table CRUD/QR, sessions, and temporary close remain. |
 | 3 | Catalog and customer flow | NOT STARTED | — | — |
 | 4 | Voucher and order creation | NOT STARTED | — | — |
 | 5 | Payments | NOT STARTED | — | — |
@@ -51,6 +51,13 @@ Add concrete tasks under the relevant phase as they are agreed. Do not mark a ta
 - [x] Server-side authorization and RLS baseline. — EXEC-013; verified 2026-12-22T11:43:06.525+07:00. Reopened by EXEC-014 (API guard exported as `authorizeStaff` instead of the approved `authorizeStaffRequest`); renamed and re-verified 2026-12-22T11:46:25.034+07:00. Scope: `supabase/migrations/20261222044016_rls_baseline.sql`, `supabase/tests/rls_baseline.test.sql`, `src/lib/auth/authorization.ts`, `src/components/auth/forbidden.tsx`, `src/tests/authorization.test.ts`, `SECURITY.md`, `LOCAL_DEVELOPMENT.md`.
 - [x] Admin/Staff layouts and navigation. — EXEC-015, completed 2026-12-22T12:02:03.031+07:00 (`src/app/admin`, `src/app/staff`, `src/components/shell`, `src/lib/navigation`, `/account` role router, `GET /api/v1/staff/profile`).
 - [x] Seed first Admin securely. — EXEC-016, completed 2026-12-22T12:09:43.732+07:00 (`supabase/migrations/20261222050624_bootstrap_first_admin.sql`, `supabase/tests/bootstrap_first_admin.test.sql`, docs).
+
+### Phase 2 — Restaurant settings, tables, sessions
+
+- [x] Restaurant hours and timezone utilities. — EXEC-017, completed 2026-12-23T11:43:06.454+07:00 (`src/lib/time/jakarta.ts`, `src/lib/time/operating-hours.ts`, `src/tests/operating-hours.test.ts`, `BUSINESS_RULES.md`).
+- [ ] Table CRUD, stable QR URL/code, PDF downloads.
+- [ ] Session creation/join/expiry and concurrency constraints.
+- [ ] Temporary close/reopen and customer-facing state.
 
 ## 4. Prompt execution log
 
@@ -676,7 +683,58 @@ Append one entry for every coding-agent prompt execution. Do not edit away old e
 - **Not included:** `docs/TEMPLATE_PROMPT.md` (user change).
 - **Known issues / remaining:** The bootstrap function remains installed but is inert once any ADMIN exists. Staff management (invite flow, role/status changes, last-Admin and self-demotion rules, audit) is a later task. Local stack stopped with data kept.
 - **Result:** First Admin can be bootstrapped once, securely, in local and hosted environments through a documented procedure.
-- **Next action:** With approval, push `phase-1-auth` and close out Phase 1 (all Phase 1 tasks checked). Do not start Phase 2 without approval.
+- **Next action:** Approve the EXEC-017 commit. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
+### EXEC-017 — Restaurant hours and timezone utilities
+
+- **Start:** 2026-12-23T11:37:22.757+07:00
+- **End:** 2026-12-23T11:43:06.454+07:00
+- **Phase / task:** Phase 2 — Restaurant settings, tables, sessions / Restaurant hours and timezone utilities
+- **Objective:** Asia/Jakarta time and daily operating-hours utilities (open state, operational date, next opening, current period, overnight schedules).
+- **Status:** COMPLETED (implemented and verified; commit pending user approval)
+- **Initial Git branch / commit:** `master` / `b9a668b` (PR #2 merge of `phase-1-auth`). Work branch `phase-2-settings` created from it with approval.
+- **Initial worktree:** clean.
+- **Relevant checklist:** Phase 2 item "Restaurant hours and timezone utilities".
+- **Review notes:** BUSINESS_RULES §10 (one daily schedule, overnight allowed, operational date starts at opening, temporary close auto-resets at next opening, outside-hours shows next opening). BUSINESS_RULES §11 (`DD/MM/YYYY`, 24-hour time). DATABASE.md `restaurant_settings` (null hours = not configured). TESTING.md (overnight hours in Asia/Jakarta; operational-date boundaries are unit tested).
+- **Approved decisions (ask_user, 2026-12-23):**
+  - Scope: TypeScript utilities and unit tests only. `restaurant_settings`, the operating-hours API, and the `/admin/operating-hours` page belong to a later execution.
+  - Opening time equal to closing time is rejected (no 24-hour mode).
+  - Opening minute inclusive, closing minute exclusive.
+  - Before today's opening, the operational date is the previous day (date of the most recent opening).
+  - Create branch `phase-2-settings`; mark Phase 1 COMPLETED.
+
+#### Implementation
+
+- `src/lib/time/jakarta.ts`: `RESTAURANT_TIMEZONE`, `toJakartaDateTime`, `fromJakartaDateTime`, `addCalendarDays`, and `DD/MM/YYYY` / `HH:MM` formatters. Uses the fixed UTC+7 offset (no DST in Jakarta); a test checks it against `Intl` for `Asia/Jakarta`. Invalid dates, minutes, and instants throw `RangeError`.
+- `src/lib/time/operating-hours.ts`: Zod `timeOfDaySchema` (`HH:MM`, 00:00–23:59) and `operatingScheduleSchema` (rejects equal times, Indonesian messages); `isOvernightSchedule`, `getCurrentPeriod` (most recent opening with `opensAt`/`closesAt`), `isOpenAt`, `getOperationalDate`, and `getNextOpeningAt` (strictly after the instant). Null (not configured) schedules are left to callers.
+- Deviation from the plan: the plan named `src/lib/restaurant/operating-hours.ts`. It lives in `src/lib/time/` because ARCHITECTURE.md §3 already lists `lib/time/` and has no `lib/restaurant/`; no behavior change.
+- `src/tests/operating-hours.test.ts`: 29 tests covering conversion and `Intl` parity, month/leap-day/year rollover, formatting, invalid input, schema validation, and same-day (10:00–22:00), overnight (10:00–02:00), and midnight-opening (00:00–08:00) schedules at exact opening/closing boundaries.
+- Docs: BUSINESS_RULES §10 records the approved boundary, equal-time, and before-opening rules.
+- Database changes: none.
+
+#### Quality checks
+
+| Check | Exact command | Started (Asia/Jakarta) | Completed (Asia/Jakarta) | Result | Notes |
+|---|---|---|---|---|---|
+| Unit Test (first run during implementation) | `npx --no-install vitest run src/tests/operating-hours.test.ts` | 2026-12-23T11:41:08.955+07:00 | 2026-12-23T11:41:18.960+07:00 | PASS | 29/29 (before moving the module to `src/lib/time/`). |
+| Unit Test | `npx --no-install vitest run src/tests/operating-hours.test.ts` | 2026-12-23T11:41:50.017+07:00 | 2026-12-23T11:41:56.525+07:00 | PASS | 29/29 after the move. |
+| Integration Test | — | — | — | NOT APPLICABLE | Pure functions; no database, API, or UI changes. |
+| Database tests (pgTAP) / migration | — | — | — | NOT APPLICABLE | No migration in this execution. |
+| Full Test | `npm run test:run` | 2026-12-23T11:41:56.527+07:00 | 2026-12-23T11:42:03.550+07:00 | PASS | 11 files, 120 tests (91 existing + 29 new). |
+| Lint | `npm run lint` | 2026-12-23T11:42:03.550+07:00 | 2026-12-23T11:42:13.373+07:00 | PASS | Exit 0. |
+| Typecheck | `npm run typecheck` | 2026-12-23T11:42:13.373+07:00 | 2026-12-23T11:42:18.485+07:00 | PASS | Exit 0. |
+| Build (attempt 1) | `npm run build` | 2026-12-23T11:42:18.485+07:00 | 2026-12-23T11:42:21.148+07:00 | FAIL | Prebuild `format:check` flagged 49 existing files, not the new ones. Cause: machine-wide `core.autocrlf=true` checked them out as CRLF when `master` was updated after the PR #2 merge (index is LF). Environment issue, no code defect. |
+| Format (working-copy line-ending fix) | `npm run format` | 2026-12-23T11:42:41.107+07:00 | 2026-12-23T11:42:42.910+07:00 | PASS | Rewrote the 49 files to LF on disk. `git diff --stat` shows no content change for them; they are not part of this commit. |
+| Build (attempt 2) | `npm run build` | 2026-12-23T11:42:43.922+07:00 | 2026-12-23T11:42:58.860+07:00 | PASS | Exit 0, including `format:check`. |
+| E2E | — | — | — | NOT APPLICABLE | No `test:e2e` script is configured. |
+
+- **Security review:** No secrets, network, or database access. Pure functions; invalid input throws instead of producing a wrong time. Schemas validate untrusted `HH:MM` input for later server boundaries.
+- **Changed files:** `src/lib/time/jakarta.ts` (new), `src/lib/time/operating-hours.ts` (new), `src/tests/operating-hours.test.ts` (new), `docs/00-product/BUSINESS_RULES.md`, `docs/03-implementation/PROGRESS.md`.
+- **Known issues / remaining:**
+  - With `core.autocrlf=true` and no `.gitattributes`, any fresh checkout on this machine can fail `format:check` again. Recommended follow-up (needs approval, out of scope): add `.gitattributes` with `* text=auto eol=lf`.
+  - The 49 line-ending-only working-copy entries still show as `M` in `git status` with no content diff.
+  - If later SQL code (for example the Phase 4 order RPC) re-implements operational date or open state, it needs parity tests with these utilities.
+- **Result:** Tested Asia/Jakarta and operating-hours utilities ready for the settings, temporary close, session, order, and kitchen archive tasks.
+- **Next action:** Approve the EXEC-017 commit. Then, with approval, plan "Table CRUD, stable QR URL/code, PDF downloads".
 <!--
 Copy this template for each subsequent execution:
 

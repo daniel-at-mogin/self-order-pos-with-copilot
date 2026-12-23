@@ -151,6 +151,8 @@ Dokumen ini adalah sumber kebenaran aturan bisnis. Semua waktu menggunakan `Asia
 - Operational hours: Admin mengatur satu jadwal jam buka/tutup yang sama setiap hari, mendukung overnight (mis. 10:00–02:00). Staff hanya melihat.
 - Sebelum buka/setelah tutup, order baru tidak dapat dibuat. Order yang dibuat sebelum closing tetap mendapat payment window 15 menit.
 - Operational date dimulai saat restoran buka. Order setelah midnight sebelum close tetap milik operational date sebelumnya.
+- Jam buka inklusif dan jam tutup eksklusif (presisi menit, WIB). Jam buka tidak boleh sama dengan jam tutup; tidak ada mode buka 24 jam.
+- Waktu sebelum jam buka hari ini tetap milik operational date pembukaan terakhir (hari sebelumnya). Next opening time selalu pembukaan berikutnya setelah waktu saat ini.
 - Order number format `ORD-DDMMYYNNN`, tanggal berdasarkan operational date, sequence atomic; minimum 3 digit dan melebar di atas 999.
 - Admin dapat Tutup Restoran Sementara dengan reason: stok habis, gangguan operasional, darurat, lainnya (teks wajib untuk lainnya). Order baru diblokir; order existing tetap dapat dibayar.
 - Reopen perlu konfirmasi, tanpa reason. Order baru hanya dapat dibuat jika masih dalam jam reguler. Temporary close auto-reset pada opening time berikutnya.
